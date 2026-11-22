@@ -1,0 +1,98 @@
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import type {
+  BootstrapState,
+  DirEntryInfo,
+  DocumentPayload,
+  ReadingPosition,
+  RecentItem,
+  Settings,
+} from "../shared/ipc";
+
+export async function openDocument(
+  path: string,
+  forceEncoding?: string,
+): Promise<DocumentPayload> {
+  return invoke<DocumentPayload>("open_document", {
+    path,
+    forceEncoding: forceEncoding ?? null,
+  });
+}
+
+export async function pickMarkdownFile(): Promise<string | null> {
+  const selected = await open({
+    multiple: false,
+    directory: false,
+    filters: [
+      {
+        name: "Markdown",
+        extensions: ["md", "markdown", "mdown", "mkd", "mkdn"],
+      },
+    ],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function openExternal(url: string): Promise<void> {
+  return invoke("open_external", { url });
+}
+
+export async function getBootstrapState(): Promise<BootstrapState> {
+  return invoke<BootstrapState>("get_bootstrap_state");
+}
+
+export async function saveSettings(settings: Settings): Promise<Settings> {
+  return invoke<Settings>("save_settings", { settings });
+}
+
+export async function saveReadingState(
+  path: string,
+  position: ReadingPosition,
+): Promise<void> {
+  return invoke("save_reading_state", {
+    path,
+    anchorId: position.anchorId,
+    offset: position.offset,
+    percent: position.percent,
+  });
+}
+
+export async function removeRecent(path: string): Promise<RecentItem[]> {
+  return invoke<RecentItem[]>("remove_recent", { path });
+}
+
+export async function clearRecent(): Promise<RecentItem[]> {
+  return invoke<RecentItem[]>("clear_recent");
+}
+
+export async function resetSettings(): Promise<Settings> {
+  return invoke<Settings>("reset_settings");
+}
+
+/** 开始监视指定文档的父目录变更（TECH_DESIGN 5.6）。 */
+export async function startWatch(docId: string, path: string): Promise<void> {
+  return invoke("start_watch", { docId, path });
+}
+
+/** 停止当前文档监视；切换/关闭文档时调用。 */
+export async function stopWatch(): Promise<void> {
+  return invoke("stop_watch");
+}
+
+/** 外部变更后重读文档，返回携带新 version 的载荷。 */
+export async function reloadDocument(
+  docId: string,
+  reason?: string,
+): Promise<DocumentPayload> {
+  return invoke<DocumentPayload>("reload_document", {
+    docId,
+    reason: reason ?? null,
+  });
+}
+
+/** 列出目录下的子目录与 Markdown 文件，供侧栏资源管理器展示。 */
+export async function listDirectory(dir: string): Promise<DirEntryInfo[]> {
+  return invoke<DirEntryInfo[]>("list_directory", { dir });
+}
+
+export { convertFileSrc };

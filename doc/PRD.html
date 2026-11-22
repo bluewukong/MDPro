@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDPro · Windows Markdown 阅读器 PRD</title>
+<style>
+  :root{
+    --ink:#1b1f24;
+    --ink-soft:#4b5563;
+    --muted:#6b7280;
+    --line:#e4e7ec;
+    --line-strong:#cfd4dc;
+    --bg:#ffffff;
+    --bg-soft:#f7f8f9;
+    --accent:#0f766e;
+    --accent-soft:#eef7f4;
+    --warn:#8a5a00;
+    --warn-soft:#fdf6e7;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.75 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:1200px;
+    margin:0 auto;
+    padding:56px 32px 120px;
+    display:grid;
+    grid-template-columns:232px minmax(0,1fr);
+    gap:64px;
+    align-items:start;
+  }
+  nav.toc{
+    position:sticky;
+    top:32px;
+    max-height:calc(100vh - 64px);
+    overflow:auto;
+    font-size:13px;
+    line-height:1.6;
+    padding-right:8px;
+  }
+  nav.toc .toc-label{
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:12px;
+  }
+  nav.toc a{
+    display:block;
+    padding:5px 12px;
+    color:var(--ink-soft);
+    text-decoration:none;
+    border-left:2px solid transparent;
+  }
+  nav.toc a:hover{color:var(--accent);}
+  nav.toc a.sub{padding-left:24px;font-size:12.5px;color:var(--muted);}
+  nav.toc a.active{
+    color:var(--accent);
+    border-left-color:var(--accent);
+    background:var(--accent-soft);
+    font-weight:600;
+  }
+  main{min-width:0;}
+  header.doc-head{
+    padding-bottom:28px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:40px;
+  }
+  .eyebrow{
+    font-size:11.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:600;
+    margin-bottom:14px;
+  }
+  h1{
+    font-size:30px;
+    line-height:1.3;
+    margin:0 0 10px;
+    letter-spacing:-.01em;
+  }
+  .subtitle{
+    font-size:16px;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+  }
+  .meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .meta span{
+    font-size:12px;
+    color:var(--ink-soft);
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:3px 10px;
+  }
+  section{padding-top:8px;}
+  h2{
+    font-size:21px;
+    line-height:1.4;
+    margin:48px 0 16px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    letter-spacing:-.005em;
+  }
+  h2:first-of-type{margin-top:0;padding-top:0;border-top:none;}
+  h3{
+    font-size:16.5px;
+    line-height:1.5;
+    margin:34px 0 10px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:8px;
+  }
+  h4{
+    font-size:14px;
+    margin:20px 0 6px;
+    color:var(--ink);
+  }
+  p{margin:10px 0;}
+  ul,ol{margin:8px 0 12px;padding-left:22px;}
+  li{margin:5px 0;}
+  strong{font-weight:600;}
+  code{
+    font-family:"Cascadia Mono",Consolas,"Courier New",monospace;
+    font-size:.9em;
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:1px 5px;
+  }
+  .frid{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:var(--accent);
+    border:1px solid #cde5df;
+    background:var(--accent-soft);
+    border-radius:6px;
+    padding:2px 7px;
+    transform:translateY(-1px);
+  }
+  .pill{
+    font-size:11px;
+    font-weight:600;
+    line-height:1.5;
+    letter-spacing:.03em;
+    border-radius:999px;
+    padding:2px 9px;
+    border:1px solid transparent;
+    white-space:nowrap;
+  }
+  .pill.p0{color:#0b5d43;background:#e8f6ef;border-color:#c6e8d7;}
+  .pill.p1{color:#4b5563;background:#f3f4f6;border-color:#e0e3e8;}
+  .pill.cut{color:#7c2d12;background:#fdf1ea;border-color:#f3d3c2;}
+  .tag{
+    display:inline-block;
+    font-size:11px;
+    line-height:1.5;
+    color:var(--warn);
+    background:var(--warn-soft);
+    border:1px solid #f0e0b8;
+    border-radius:4px;
+    padding:0 6px;
+    vertical-align:1px;
+    white-space:nowrap;
+  }
+  .tag.tbd{color:#7c2d12;background:#fdf1ea;border-color:#f3d3c2;}
+  .callout{
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-left:3px solid var(--accent);
+    border-radius:0 var(--radius) var(--radius) 0;
+    padding:16px 20px;
+    margin:18px 0;
+  }
+  .callout p:first-child{margin-top:0;}
+  .callout p:last-child{margin-bottom:0;}
+  .callout .callout-title{
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:.02em;
+    margin-bottom:4px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:16px 0 20px;
+    font-size:13.5px;
+    line-height:1.65;
+  }
+  th,td{
+    text-align:left;
+    vertical-align:top;
+    padding:9px 12px;
+    border:1px solid var(--line);
+  }
+  th{
+    background:var(--bg-soft);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  tbody tr:nth-child(even) td{background:#fcfcfd;}
+  .flow{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+    gap:10px;
+    margin:18px 0 6px;
+  }
+  .flow .step{
+    flex:1 1 150px;
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px 14px;
+  }
+  .flow .step .n{
+    font-size:11px;
+    letter-spacing:.08em;
+    color:var(--accent);
+    font-weight:600;
+  }
+  .flow .step .name{
+    display:block;
+    font-weight:600;
+    font-size:13.5px;
+    margin:2px 0 3px;
+  }
+  .flow .step .desc{
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.55;
+  }
+  .flow .arrow{
+    align-self:center;
+    color:var(--line-strong);
+    font-size:16px;
+    flex:0 0 auto;
+  }
+  .lede{
+    font-size:15.5px;
+    color:var(--ink-soft);
+  }
+  .module{border-top:1px dashed var(--line);margin-top:26px;padding-top:6px;}
+  .module:first-of-type{border-top:none;}
+  .module-note{
+    font-size:12.5px;
+    color:var(--muted);
+    margin-top:-4px;
+  }
+  .kv{
+    display:grid;
+    grid-template-columns:88px minmax(0,1fr);
+    gap:6px 14px;
+    margin:10px 0 14px;
+    font-size:14px;
+  }
+  .kv dt{
+    color:var(--muted);
+    font-size:12.5px;
+    padding-top:2px;
+  }
+  .kv dd{margin:0;}
+  footer{
+    margin-top:64px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    font-size:12.5px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr;padding:36px 20px 80px;gap:0;}
+    nav.toc{display:none;}
+    h1{font-size:25px;}
+  }
+  @media print{
+    @page{margin:18mm 16mm;}
+    body{font-size:10.5pt;line-height:1.6;}
+    .wrap{display:block;max-width:none;padding:0;}
+    nav.toc{display:none;}
+    h2{break-after:avoid;}
+    h3{break-after:avoid;}
+    table{break-inside:auto;font-size:9.5pt;}
+    tr{break-inside:avoid;}
+    a{color:inherit;text-decoration:none;}
+    .flow .step{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="toc" aria-label="文档目录">
+  <div class="toc-label">Contents</div>
+  <a href="#sec-1">1 · 背景与目标</a>
+  <a href="#sec-2">2 · 产品契约</a>
+  <a href="#sec-3">3 · 范围</a>
+  <a href="#sec-4">4 · 核心流程</a>
+  <a href="#sec-5">5 · 角色与对象</a>
+  <a href="#sec-6">6 · 功能需求</a>
+  <a class="sub" href="#fr-01">FR-01 打开与入口</a>
+  <a class="sub" href="#fr-02">FR-02 文档渲染</a>
+  <a class="sub" href="#fr-03">FR-03 阅读界面与排版</a>
+  <a class="sub" href="#fr-04">FR-04 目录与导航</a>
+  <a class="sub" href="#fr-05">FR-05 全文搜索</a>
+  <a class="sub" href="#fr-06">FR-06 阅读状态</a>
+  <a class="sub" href="#fr-07">FR-07 外部变更</a>
+  <a class="sub" href="#fr-08">FR-08 打印与导出</a>
+  <a class="sub" href="#fr-09">FR-09 设置</a>
+  <a class="sub" href="#fr-10">FR-10 安装与关联</a>
+  <a class="sub" href="#fr-11">FR-11 安全与隐私</a>
+  <a class="sub" href="#fr-12">FR-12 异常与恢复</a>
+  <a class="sub" href="#fr-13">FR-13 界面简洁与流畅</a>
+  <a href="#sec-7">7 · 共享规则</a>
+  <a class="sub" href="#rule-71">7.1 文件类型</a>
+  <a class="sub" href="#rule-72">7.2 编码识别</a>
+  <a class="sub" href="#rule-73">7.3 渲染基线</a>
+  <a class="sub" href="#rule-75">7.4 大文档降级</a>
+  <a class="sub" href="#rule-76">7.5 阅读位置</a>
+  <a class="sub" href="#rule-77">7.6 快捷键</a>
+  <a class="sub" href="#rule-78">7.7 单实例与窗口</a>
+  <a href="#sec-8">8 · 待确认问题</a>
+</nav>
+
+<main>
+<header class="doc-head">
+  <div class="eyebrow">Product Requirements Document</div>
+  <h1>MDPro · Windows Markdown 阅读器</h1>
+  <p class="subtitle">只读、本地、双击即读的 Windows 桌面文档阅读工具</p>
+  <div class="meta">
+    <span>版本 v0.1 草稿</span>
+    <span>2026-11-21</span>
+    <span>平台 Windows 10 / 11</span>
+    <span>产品形态 桌面安装应用</span>
+    <span>状态 待评审</span>
+  </div>
+</header>
+
+<section id="sec-1">
+  <h2>1 · 背景与目标</h2>
+  <p class="lede">Markdown 已经是技术文档、内部资料和个人笔记的默认格式，但 Windows 上仍缺少一个“只为阅读”的轻量工具。</p>
+  <p>用户收到一个 <code>.md</code> 文件时，通常只有三种选择：用代码编辑器打开，界面复杂且容易误改；拖进浏览器，缺少目录、阅读位置和稳定的排版；使用在线预览服务，需要上传文件且离线不可用。这个缺口导致“读一份文档”这件小事需要额外的心智成本。</p>
+  <p>产品的回应是：把打开、排版、导航、定位、续读做成一条最短路径，并彻底去掉编辑能力与网络依赖。</p>
+
+  <h3>目标（可观察）</h3>
+  <ul>
+    <li><strong>双击即读</strong>：安装后无需配置，双击受支持的 Markdown 文件即可进入稳定可读的版式。</li>
+    <li><strong>内容保真</strong>：标题、列表、表格、代码、引用、图片、链接等常见结构正确呈现；无法处理时降级为源码视图，而不是空白页。</li>
+    <li><strong>界面简洁</strong>：默认界面只有工具栏、目录与正文三个区域；打开、搜索、目录、主题均一步可达，不出现登录与引导弹窗。</li>
+    <li><strong>阅读流畅</strong>：打开即读，滚动与跳转不卡顿、不跳动；切换主题或字号不丢失阅读位置。</li>
+    <li><strong>可定位</strong>：长文档可以通过目录和全文搜索快速到达目标章节与关键词。</li>
+    <li><strong>可续读</strong>：再次打开同一文档时回到上次的阅读位置。</li>
+    <li><strong>零副作用</strong>：不修改源文件，不上传文档内容，不执行文档内脚本。</li>
+    <li><strong>可分发</strong>：普通用户无需管理员权限即可安装与卸载。</li>
+  </ul>
+</section>
+
+<section id="sec-2">
+  <h2>2 · 产品契约</h2>
+  <table>
+    <tbody>
+      <tr><th style="width:110px;">主要用户</th><td>在 Windows 上接收或下载 Markdown 文件的用户：技术写作者、文档评审者、开发者、学生，以及只需要“看一眼文档”的非技术用户。</td></tr>
+      <tr><th>使用时刻</th><td>拿到一份文档、需要快速通读或定位内容，而不想启动 IDE、编辑文件或上传到在线服务。</td></tr>
+      <tr><th>触发</th><td>双击关联的 Markdown 文件、把文件拖入窗口、从应用内选择文件，或从最近记录继续阅读。</td></tr>
+      <tr><th>核心任务</th><td>完整、准确地读完文档内容，并能定位章节与关键词。</td></tr>
+      <tr><th>完成证据</th><td>正文完整呈现、目录可跳转、搜索可命中；关闭再打开后回到原位置；源文件未被改动。</td></tr>
+      <tr><th>信任条件</th><td>文档内容不出本机；文档里的脚本与远程资源不会自动执行；应用不会在未告知的情况下联网。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="callout-title">产品边界</div>
+    <p>本产品是阅读器，不是编辑器。所有涉及写入源文件、多人协作、云端同步的能力都不在范围内；任何可能让用户误以为“可以编辑”的入口都需要避免。</p>
+  </div>
+</section>
+
+<section id="sec-3">
+  <h2>3 · 范围</h2>
+
+  <h3>P0 · 首个可发布版本</h3>
+  <p>覆盖“打开—阅读—定位—退出—再打开”这一条最短完整旅程，以及旅程失败时的恢复路径。</p>
+  <table>
+    <thead>
+      <tr><th style="width:150px;">能力域</th><th>P0 内容</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>打开</td><td>双击文件关联、拖拽、打开对话框、最近记录、单实例转发</td></tr>
+      <tr><td>渲染</td><td>CommonMark + GFM 常见结构、代码高亮、图片、脚注、front matter 信息卡、源码降级</td></tr>
+      <tr><td>阅读</td><td>左侧目录、滚动联动、字号/宽度/主题、专注模式、代码复制、图片放大</td></tr>
+      <tr><td>体验</td><td>三区域简洁界面、常用操作一步可达、无登录与引导弹窗、滚动与跳转不卡顿（FR-13）</td></tr>
+      <tr><td>定位</td><td>当前文档全文搜索、标题跳转、首尾快捷键</td></tr>
+      <tr><td>状态</td><td>阅读位置记忆、最近文件、窗口状态</td></tr>
+      <tr><td>变更</td><td>外部修改后自动刷新并保持位置</td></tr>
+      <tr><td>输出</td><td>打印 / 导出 PDF</td></tr>
+      <tr><td>分发</td><td>免管理员安装、文件关联、卸载、版本信息</td></tr>
+      <tr><td>安全</td><td>不执行脚本、远程资源默认阻止、外链交系统浏览器</td></tr>
+    </tbody>
+  </table>
+
+  <h3>P1 · 后续迭代</h3>
+  <ul>
+    <li>多标签页与文件夹浏览；</li>
+    <li>跨文件搜索；</li>
+    <li>数学公式与 Mermaid 图表渲染 <span class="tag tbd">TBD</span>；</li>
+    <li>导出 HTML、可选打印目录；</li>
+    <li>自动更新、便携版；</li>
+    <li>英文界面与更多界面语言。</li>
+  </ul>
+
+  <h3>明确不做</h3>
+  <ul>
+    <li>任何编辑、保存、格式化、重命名能力；</li>
+    <li>账号体系、云同步、协作批注、分享链接；</li>
+    <li>插件市场与自定义渲染脚本；</li>
+    <li>文档库管理、标签、全文数据库；</li>
+    <li>macOS / Linux / 移动端（本期仅 Windows）。</li>
+  </ul>
+</section>
+
+<section id="sec-4">
+  <h2>4 · 核心流程</h2>
+  <p>正常路径只有四步；失败分支集中在“识别”和“渲染”两个环节，并都有明确的恢复出口。</p>
+
+  <div class="flow">
+    <div class="step"><span class="n">01</span><span class="name">打开</span><span class="desc">双击、拖拽或最近记录，校验文件可读</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">02</span><span class="name">识别</span><span class="desc">判定文件类型与编码，读取内容</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">03</span><span class="name">渲染</span><span class="desc">首屏优先呈现，长文档渐进加载</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">04</span><span class="name">阅读</span><span class="desc">目录、搜索、位置记忆、外部变更刷新</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">05</span><span class="name">退出</span><span class="desc">保存阅读位置与窗口状态</span></div>
+  </div>
+
+  <p>关键分支：</p>
+  <ul>
+    <li><strong>打开失败</strong>：文件不存在、无权限或被占用 → 进入错误页，可重新选择文件或返回最近列表。</li>
+    <li><strong>编码失败</strong>：无法判定编码 → 提示并提供强制按 UTF-8 显示（手动选择编码见第 8 节）。</li>
+    <li><strong>渲染失败</strong>：解析异常 → 自动切换源码视图，阅读不中断。</li>
+    <li><strong>阅读中文件失效</strong>：被删除、移动或介质断开 → 保留当前内容为只读快照，允许继续阅读。</li>
+  </ul>
+</section>
+
+<section id="sec-5">
+  <h2>5 · 角色与对象</h2>
+
+  <h3>角色</h3>
+  <p>只有一种角色：<strong>本机用户</strong>。无账号、无登录、无权限差异、无多用户切换。同一台电脑上的不同 Windows 账户各自拥有独立的设置与最近记录。</p>
+
+  <h3>核心对象</h3>
+  <table>
+    <thead>
+      <tr><th style="width:110px;">对象</th><th>说明</th><th style="width:190px;">生命周期</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>文档</td><td>用户打开的一个本地 Markdown 文件，包含路径、内容、编码、修改时间和渲染结果。</td><td>打开时创建，关闭时释放；源文件只读。</td></tr>
+      <tr><td>阅读位置</td><td>某文档上次离开时的位置，由标题锚点与偏移构成。</td><td>随文档关闭保存，随文档重新打开恢复。</td></tr>
+      <tr><td>最近记录</td><td>按时间倒序排列的已打开文档列表。</td><td>每次打开置顶；可单条移除或整体清除。</td></tr>
+      <tr><td>阅读设置</td><td>主题、字号、行高、内容宽度、字体、行为开关。</td><td>全局生效，持久保存，可重置。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>文档状态</h3>
+  <table>
+    <thead>
+      <tr><th style="width:110px;">状态</th><th>进入条件</th><th>用户可见</th><th style="width:210px;">可执行操作</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>加载中</td><td>文件已选定，正在读取与识别</td><td>加载提示与文件名</td><td>取消、打开其他文件</td></tr>
+      <tr><td>可阅读</td><td>渲染完成</td><td>正文、目录、工具栏</td><td>全部阅读操作</td></tr>
+      <tr><td>已更新</td><td>检测到外部修改并完成刷新</td><td>短暂提示“文档已更新”</td><td>继续阅读</td></tr>
+      <tr><td>加载失败</td><td>文件不可读或编码无法识别</td><td>错误页与原因</td><td>重试、重新选择、强制 UTF-8</td></tr>
+      <tr><td>文件失效</td><td>文件被删除、移动或介质断开</td><td>只读快照与提示条</td><td>继续阅读、关闭、重新打开</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="sec-6">
+  <h2>6 · 功能需求</h2>
+  <p>以下模块构成 P0 的完整行为定义。跨模块通用的判定统一收敛在第 7 节，模块内只引用不重复定义。</p>
+
+  <article class="module" id="fr-01">
+    <h3><span class="frid">FR-01</span> 文件打开与入口 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：用最少的操作把本地文档带入阅读界面，并保证重复启动不会产生多个互相干扰的窗口。</p>
+
+    <h4>触发与入口</h4>
+    <ul>
+      <li>双击文件关联的 Markdown 文件，或右键“打开方式”选择本应用；</li>
+      <li>将文件拖入应用窗口；</li>
+      <li>在应用内点击“打开文件”并选择一个文件；</li>
+      <li>在启动页或目录栏的“最近打开”中选择一条记录；</li>
+      <li>应用已在运行时再次打开文件，由现有窗口接管并置于前台。</li>
+    </ul>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>支持的文件类型见 7.1；不支持的扩展名直接拒绝并提示，不尝试按 Markdown 解析。</li>
+      <li>P0 一个窗口只承载一个文档。打开新文档时替换当前文档，替换前先保存当前阅读位置。</li>
+      <li>打开前校验文件存在且可读；校验失败进入“加载失败”，不覆盖当前正在阅读的文档。</li>
+      <li>拖入多个文件时，P0 只打开第一个并提示“本期仅支持单文档”；多标签为 P1。</li>
+      <li>单实例与窗口归属规则见 7.7。</li>
+    </ul>
+
+    <h4>结果与状态变化</h4>
+    <p>文档进入“加载中”，完成后进入“可阅读”；窗口标题显示文件名；该文件在最近记录中置顶。若加载失败，保留原有文档并显示错误提示。</p>
+
+    <h4>异常</h4>
+    <table>
+      <thead><tr><th style="width:150px;">场景</th><th>表现</th><th style="width:190px;">可执行操作</th></tr></thead>
+      <tbody>
+        <tr><td>文件不存在</td><td>提示文件已被移动或删除</td><td>重新选择文件 / 从最近记录移除</td></tr>
+        <tr><td>无读取权限</td><td>提示“无法读取该文件”</td><td>重新选择文件</td></tr>
+        <tr><td>文件被其他程序独占</td><td>提示文件正被占用</td><td>重试 / 取消</td></tr>
+        <tr><td>文件过大</td><td>按 7.4 进入降级模式并提示</td><td>继续阅读 / 取消</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="module" id="fr-02">
+    <h3><span class="frid">FR-02</span> 文档渲染 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：把 Markdown 准确、稳定地呈现为可读页面，任何输入都不产生白屏。</p>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>渲染基线见 7.3。任务列表只读展示勾选状态，不可交互。</li>
+      <li>围栏代码块按标注语言高亮；未标注或未知语言以纯文本呈现；长行横向滚动，不自动折行，不丢字符。</li>
+      <li>原始 HTML 默认<strong>不执行、按纯文本显示</strong>，避免内容“消失”。用户可在设置中开启渲染，开启后仍执行 FR-11 的脚本与资源限制。</li>
+      <li>图片路径相对文档所在目录解析；远程图片默认不发起请求，显示占位与“加载此图片”操作，支持一次加载全部。</li>
+      <li>图片加载失败时显示替代文本与失败占位，不破坏后续排版。</li>
+      <li>文档开头的 front matter 不进入正文，折叠为文档信息卡（标题、日期、标签等可识别字段）；字段全部不可识别时隐藏信息卡。</li>
+      <li>渲染先呈现首屏内容，剩余部分渐进呈现；渲染期间显示进度反馈，滚动保持可用。</li>
+      <li>数学公式与图表本期不渲染，按普通文本显示（P1，见第 8 节）。</li>
+    </ul>
+
+    <h4>结果与状态变化</h4>
+    <p>渲染完成后文档进入“可阅读”，目录与搜索基于渲染结果建立。若渲染过程中出现异常，自动切换到源码视图并提示“部分内容无法渲染”，阅读不中断。</p>
+
+    <h4>异常</h4>
+    <ul>
+      <li>文件内容不是有效文本：显示可识别部分，无法识别的片段以占位提示，不整页失败。</li>
+      <li>图片目录不可访问：图片位置显示失败占位，其余正文正常。</li>
+    </ul>
+  </article>
+
+  <article class="module" id="fr-03">
+    <h3><span class="frid">FR-03</span> 阅读界面与排版 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：让界面退到内容之后，支持长时间舒适阅读。</p>
+
+    <h4>布局与区域职责</h4>
+    <ul>
+      <li><strong>顶部工具栏</strong>：当前文件名、目录开关、搜索、主题切换、打印、更多（设置 / 关于）。高度固定，不随滚动消失。</li>
+      <li><strong>左侧栏</strong>：目录为主，最近记录为辅；可整体折叠。</li>
+      <li><strong>正文区</strong>：单列居中，最大宽度可调，正文与代码使用不同字号策略。</li>
+      <li><strong>启动页</strong>：无文档时展示“打开文件”主操作、最近记录和拖拽提示。</li>
+    </ul>
+
+    <h4>排版设置</h4>
+    <table>
+      <thead><tr><th style="width:130px;">项目</th><th>取值</th><th style="width:150px;">默认</th></tr></thead>
+      <tbody>
+        <tr><td>正文字号</td><td>14–22，步进 1</td><td>16 <span class="tag">Assumption</span></td></tr>
+        <tr><td>行高</td><td>紧凑 / 标准 / 宽松</td><td>标准（约 1.75）<span class="tag">Assumption</span></td></tr>
+        <tr><td>内容宽度</td><td>窄 / 中 / 宽</td><td>中 <span class="tag">Assumption</span></td></tr>
+        <tr><td>正文字体</td><td>系统无衬线 / 衬线</td><td>系统无衬线</td></tr>
+        <tr><td>代码字体</td><td>等宽（跟随系统）</td><td>等宽</td></tr>
+      </tbody>
+    </table>
+
+    <h4>主题</h4>
+    <p>提供跟随系统、浅色、深色、护眼四种主题。正文、代码块、表格、引用、提示条同时适配；切换即时生效，不改变阅读位置。</p>
+
+    <h4>交互</h4>
+    <ul>
+      <li><code>Ctrl</code> + 滚轮调整字号，<code>Ctrl</code> + <code>0</code> 重置为默认。</li>
+      <li>专注模式隐藏侧栏与工具栏，仅保留正文，<code>Esc</code> 退出。</li>
+      <li>鼠标悬停代码块显示复制按钮，复制内容为原始代码文本。</li>
+      <li>点击图片放大查看，<code>Esc</code> 或点击空白处关闭。</li>
+      <li>表格超宽时横向滚动，不压缩列宽导致文字重叠。</li>
+    </ul>
+
+    <p><strong>结果</strong>：所有外观设置即时生效并持久化，下次启动沿用（见 FR-09）。</p>
+  </article>
+
+  <article class="module" id="fr-04">
+    <h3><span class="frid">FR-04</span> 目录与导航 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：让用户随时知道文档结构，并能一键到达任意章节。</p>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>目录由正文标题（一至六级）自动生成，按层级缩进，可折叠展开。</li>
+      <li>点击目录项跳转到对应标题；跳转有明确的落点，标题不被顶部工具栏遮挡。</li>
+      <li>滚动时高亮当前所在章节；用户点击跳转后短暂锁定高亮，避免过渡期间闪烁。</li>
+      <li>目录过长时可独立滚动，并自动把当前项滚入可见区域。</li>
+      <li>重复标题各自生成独立目录项，按文档顺序定位，不合并。</li>
+      <li>文档外部变更并刷新后重建目录，尽量保持原章节高亮。</li>
+      <li>无标题文档：目录区显示空状态“本文档没有可识别的标题”，正文仍可正常阅读。</li>
+      <li>提供回到顶部与跳到文末的快捷键（见 7.6）。</li>
+    </ul>
+
+    <p><strong>结果</strong>：当前章节高亮作为阅读位置的视觉反馈，与 FR-06 的位置记录使用同一套锚点定义。</p>
+  </article>
+
+  <article class="module" id="fr-05">
+    <h3><span class="frid">FR-05</span> 全文搜索 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：在不离开文档的情况下定位关键词，并清楚知道命中数量与当前位置。</p>
+
+    <h4>触发</h4>
+    <p><code>Ctrl</code> + <code>F</code> 打开搜索条并自动聚焦输入框；<code>Esc</code> 关闭。</p>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>输入后约 200 ms 去抖开始匹配，边输入边高亮全部命中项。</li>
+      <li>匹配范围为渲染后的可见正文，包含代码块文本，不含 front matter。</li>
+      <li>默认不区分大小写，支持中英文混排与中文词组匹配。</li>
+      <li>显示“第 n / 共 m 项”；<code>Enter</code> 跳转下一项，<code>Shift</code> + <code>Enter</code> 跳转上一项，到达末尾后循环。</li>
+      <li>当前命中项滚动到视口中部并使用区别于其他命中的强调样式。</li>
+      <li>无结果时显示“未找到匹配内容”，不改变当前滚动位置。</li>
+      <li>文档更新后若搜索条仍打开，自动重新计算；原关键词无命中时明确提示。</li>
+      <li>大文档按 7.4 降级：输入阶段只高亮前若干项，按 <code>Enter</code> 时再完成全量定位。</li>
+      <li>跨文件搜索为 P1，不在本期实现。</li>
+    </ul>
+
+    <p><strong>结果</strong>：关闭搜索条后清除全部搜索高亮，阅读位置停留在最后跳转的命中项。</p>
+  </article>
+
+  <article class="module" id="fr-06">
+    <h3><span class="frid">FR-06</span> 阅读状态与最近记录 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：让“上次读到哪”和“最近看过什么”无需用户手动管理。</p>
+
+    <h4>阅读位置</h4>
+    <ul>
+      <li>记录方式见 7.5：优先使用标题锚点，其次使用滚动百分比。</li>
+      <li>关闭窗口、切换文档、打开新文件前自动保存，无需用户操作。</li>
+      <li>重新打开同一路径的文档时恢复位置，恢复过程不产生明显跳动。</li>
+      <li>文档内容已变化时：锚点仍存在则恢复到该章节，否则回到顶部并提示“文档已变化，未能恢复原位置”。</li>
+    </ul>
+
+    <h4>最近记录</h4>
+    <ul>
+      <li>最多保留 20 条 <span class="tag">Assumption</span>，按最后打开时间倒序，重复打开只置顶不重复。</li>
+      <li>记录包含文件名、所在目录和最后打开时间；路径过长时中间省略。</li>
+      <li>文件已失效的记录置灰并标注“文件已移动或删除”，可单条移除。</li>
+      <li>“清除最近记录”需要二次确认，只影响列表，不删除任何源文件。</li>
+      <li>数据仅保存在本机，不跨设备同步。</li>
+    </ul>
+
+    <h4>窗口状态</h4>
+    <p>记住窗口尺寸、位置、最大化状态与侧栏展开状态；下次启动按上次状态恢复，超出当前屏幕范围时回到默认位置。</p>
+  </article>
+
+  <article class="module" id="fr-07">
+    <h3><span class="frid">FR-07</span> 外部文件变更 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：文档在阅读期间被其他工具修改时，用户看到的是最新内容，且不丢失阅读位置。</p>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>监听当前文档的保存事件，约 200 ms 去抖后自动重新读取并刷新。</li>
+      <li>刷新后保持当前阅读位置，并显示约 3 秒的“文档已更新”提示条。</li>
+      <li>短时间内多次变更合并为一次刷新，避免反复闪烁。</li>
+      <li>正在搜索时刷新，搜索词保留并自动重算。</li>
+      <li>用户可在设置中关闭自动刷新，关闭后改为显示“文档已更新，点击刷新”提示。</li>
+    </ul>
+
+    <h4>异常</h4>
+    <table>
+      <thead><tr><th style="width:170px;">场景</th><th>表现</th><th style="width:190px;">可执行操作</th></tr></thead>
+      <tbody>
+        <tr><td>文件被删除或移动</td><td>保留当前内容为只读快照，提示文件已失效</td><td>继续阅读 / 关闭文档 / 重新打开</td></tr>
+        <tr><td>可移动磁盘断开</td><td>提示文件所在位置不可用</td><td>继续阅读快照 / 重新连接后刷新</td></tr>
+        <tr><td>刷新后编码变化</td><td>按 7.2 重新识别并提示</td><td>继续阅读 / 强制 UTF-8</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="module" id="fr-08">
+    <h3><span class="frid">FR-08</span> 打印与导出 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：把当前文档交给系统打印或另存为 PDF，用于归档和分享。</p>
+
+    <h4>处理规则</h4>
+    <ul>
+      <li>工具栏“打印”打开系统打印对话框；选择系统 PDF 打印机即可完成导出，不另设导出格式。</li>
+      <li>打印样式固定为浅色，隐藏侧栏、工具栏、搜索条和提示条，只输出正文。</li>
+      <li>保留标题层级、代码高亮、表格与引用样式；图片按页面宽度等比缩放，不被裁切。</li>
+      <li>代码块在打印时允许折行，避免内容被截断。</li>
+      <li>打印期间不改变屏幕上的主题与阅读位置。</li>
+    </ul>
+
+    <p><strong>异常</strong>：系统无可用打印机或打印任务失败时，展示系统返回的错误信息，允许重试或取消。</p>
+    <p class="module-note">导出 HTML、可选打印目录为 P1。</p>
+  </article>
+
+  <article class="module" id="fr-09">
+    <h3><span class="frid">FR-09</span> 设置 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：把影响阅读体验的选项集中在一处，并明确默认值的安全含义。</p>
+
+    <h4>入口与结构</h4>
+    <p>工具栏“更多 → 设置”或 <code>Ctrl</code> + <code>,</code> 打开。分组：外观、阅读、隐私与安全、高级。</p>
+
+    <table>
+      <thead><tr><th style="width:110px;">分组</th><th>设置项</th><th style="width:170px;">默认</th></tr></thead>
+      <tbody>
+        <tr><td>外观</td><td>主题、正文字号、行高、内容宽度、正文字体</td><td>跟随系统 / 16 / 标准 / 中 / 系统无衬线</td></tr>
+        <tr><td>阅读</td><td>恢复阅读位置、外部变更自动刷新、加载远程图片</td><td>开 / 开 / 关</td></tr>
+        <tr><td>隐私与安全</td><td>渲染文档中的原始 HTML、外链打开方式</td><td>关 / 系统浏览器（不可改为应用内）</td></tr>
+        <tr><td>高级</td><td>清除最近记录、重置所有设置、版本与检查更新</td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <h4>规则</h4>
+    <ul>
+      <li>所有设置即时生效并持久化，不需要“保存”按钮。</li>
+      <li>开启“渲染原始 HTML”时展示风险说明：脚本与事件处理器仍不会执行。</li>
+      <li>“重置所有设置”与“清除最近记录”均需二次确认，且不影响任何源文件。</li>
+      <li>设置仅作用于当前 Windows 用户的当前安装。</li>
+    </ul>
+  </article>
+
+  <article class="module" id="fr-10">
+    <h3><span class="frid">FR-10</span> 安装、文件关联与更新 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：让非技术用户也能完成安装、双击打开和卸载，不留下系统残留。</p>
+
+    <h4>安装</h4>
+    <ul>
+      <li>支持 Windows 10 1803 及以上与 Windows 11，提供 64 位版本；ARM64 版本 <span class="tag tbd">TBD</span>。</li>
+      <li>默认按当前用户安装，不要求管理员权限；安装完成后可直接启动。</li>
+      <li>安装过程中可选是否关联 <code>.md</code> 等扩展名，默认勾选。</li>
+      <li>安装包体积与启动时间为明确的设计约束：保持轻量，不做常驻后台服务。</li>
+    </ul>
+
+    <h4>卸载</h4>
+    <ul>
+      <li>卸载时询问是否保留个人设置与最近记录，默认保留。</li>
+      <li>卸载后移除文件关联与安装目录，不触碰用户文档。</li>
+    </ul>
+
+    <h4>版本与更新</h4>
+    <ul>
+      <li>设置页展示当前版本号，并提供“检查更新”入口。</li>
+      <li>P0 仅支持手动检查与跳转下载；自动更新为 P1。</li>
+      <li>更新包必须通过签名校验，校验失败拒绝安装并提示。</li>
+      <li>新版本安装失败时，当前版本仍可正常使用。</li>
+      <li>全部阅读功能离线可用，不因更新检查失败而受限。</li>
+    </ul>
+  </article>
+
+  <article class="module" id="fr-11">
+    <h3><span class="frid">FR-11</span> 安全与隐私 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：阅读外来文档不应带来任何执行或泄露风险。</p>
+
+    <ul>
+      <li>文档内容只在本机处理，不上传、不写入源文件、不生成副本到其他目录。</li>
+      <li>不执行文档中的脚本、事件处理器、iframe、表单与插件；外链不得在应用内导航。</li>
+      <li>远程资源默认阻止；用户明确加载时只请求图片，样式、字体、脚本等其他远程资源一律不加载。</li>
+      <li>外链点击一律交给系统默认浏览器，悬停时展示完整地址，避免误判目标。</li>
+      <li>应用只访问用户主动选择的文件及其所在目录中的图片，不扫描磁盘、不读取无关目录。</li>
+      <li>不采集使用行为数据；崩溃信息默认不自动上传 <span class="tag tbd">TBD</span>。</li>
+      <li>允许渲染原始 HTML 时，上述脚本、外链与资源限制仍然生效，并在设置中标注风险。</li>
+    </ul>
+  </article>
+
+  <article class="module" id="fr-12">
+    <h3><span class="frid">FR-12</span> 异常与恢复 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：任何失败都给出原因和一个可执行的下一步，而不是空白或崩溃。</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:170px;">场景</th><th>表现</th><th style="width:220px;">恢复方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>文件不存在 / 无权限</td><td>错误页说明原因，保留返回入口</td><td>重新选择文件 / 返回最近列表</td></tr>
+        <tr><td>编码无法识别</td><td>提示“无法识别文件编码”</td><td>强制按 UTF-8 显示 / 手动选择编码 <span class="tag tbd">TBD</span></td></tr>
+        <tr><td>超大文档</td><td>进入大文档模式并提示</td><td>继续阅读（目录与搜索可用）</td></tr>
+        <tr><td>渲染异常</td><td>自动切换源码视图并提示</td><td>刷新 / 复制全部源码</td></tr>
+        <tr><td>文件被删除或移动</td><td>保留只读快照并提示</td><td>继续阅读 / 关闭 / 重新打开</td></tr>
+        <tr><td>磁盘或网络位置断开</td><td>提示位置不可用</td><td>重新连接后刷新</td></tr>
+        <tr><td>设置文件损坏</td><td>使用默认设置启动并提示</td><td>无需操作，可在设置中重新调整</td></tr>
+        <tr><td>缺少运行环境</td><td>启动前说明缺失组件与安装方式</td><td>按指引安装后重启</td></tr>
+        <tr><td>更新失败</td><td>提示失败并保留当前版本</td><td>重试 / 手动下载</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="module" id="fr-13">
+    <h3><span class="frid">FR-13</span> 界面简洁与阅读流畅 <span class="pill p0">P0</span></h3>
+    <p><strong>目的</strong>：把注意力留给正文。常用操作一眼可见，阅读过程不被加载、跳动或动画打断。</p>
+
+    <h4>界面简洁</h4>
+    <ul>
+      <li>默认界面只有三个区域：顶部工具栏、左侧目录、正文；不默认展示最近列表、状态栏或任何附加面板。</li>
+      <li>工具栏只保留当前文档必需的操作：目录、搜索、主题、打印、更多；其余收进“更多”，菜单层级不超过两级。</li>
+      <li>首次启动直接进入启动页，只有“打开文件”一个主操作，加上最近记录与拖拽提示；不出现登录、引导流程或版本宣传弹窗。</li>
+      <li>空状态与错误状态只提供一个主操作和一个次要出口，不堆叠按钮。</li>
+      <li>正文区不出现浮动按钮、推荐内容或遮挡文字的控件；工具栏不覆盖正文。</li>
+      <li>同一操作在全应用使用同一图标与同一名称；纯图标按钮必须有悬停说明。</li>
+      <li>默认值即可完成大多数阅读，不要求用户先做配置；设置项按使用频率排序。</li>
+    </ul>
+
+    <h4>阅读流畅</h4>
+    <ul>
+      <li>打开文档先呈现首屏正文，不出现整页空白等待；加载超过约 300 ms <span class="tag">Assumption</span> 时展示进度反馈。</li>
+      <li>滚动、目录跳转、搜索跳转过程中不产生布局跳动；字体、图片、代码高亮加载不得移动已阅读区域。</li>
+      <li>切换主题、字号、内容宽度即时生效，并保持当前阅读位置与滚动锚点。</li>
+      <li>搜索输入做去抖处理，输入过程不阻塞滚动；大文档按 7.4 降级时仍保持滚动与搜索响应。</li>
+      <li>目录滚动联动采用轻量更新，不得因高亮计算触发整页重排。</li>
+      <li>动画只用于状态反馈，时长不超过约 150 ms <span class="tag">Assumption</span>，并遵循系统“减少动画”设置。</li>
+      <li>窗口最小化后恢复、切换文档后返回，不重新加载文档，直接回到原位置。</li>
+      <li>关闭文档或切换文件不弹确认框，阅读位置自动保存。</li>
+    </ul>
+
+    <h4>性能目标</h4>
+    <p>以下为初始目标，需在实机与低配设备上校准 <span class="tag">Assumption, TBD</span>。</p>
+    <table>
+      <thead><tr><th style="width:250px;">场景</th><th>目标</th></tr></thead>
+      <tbody>
+        <tr><td>打开 2 MB 文档到首屏可读</td><td>≤ 1 秒</td></tr>
+        <tr><td>目录或搜索跳转的落点</td><td>≤ 100 毫秒开始滚动，落点无二次跳动</td></tr>
+        <tr><td>切换主题或字号</td><td>≤ 100 毫秒完成，阅读位置不变</td></tr>
+        <tr><td>长文档连续滚动</td><td>无可感知卡顿</td></tr>
+      </tbody>
+    </table>
+
+    <h4>降级</h4>
+    <p>低性能设备或超大文档下，优先关闭动画、图片预加载与非必要高亮，而不是降低正文可读性或阻塞滚动。</p>
+  </article>
+</section>
+
+<section id="sec-7">
+  <h2>7 · 共享规则</h2>
+  <p>以下规则被多个模块引用，此处为唯一权威定义；功能模块中不再重复。</p>
+
+  <h3 id="rule-71">7.1 支持的文件类型</h3>
+  <table>
+    <thead><tr><th style="width:140px;">扩展名</th><th>处理方式</th></tr></thead>
+    <tbody>
+      <tr><td><code>.md</code>、<code>.markdown</code></td><td>正常打开并渲染，安装时默认关联。</td></tr>
+      <tr><td><code>.mdown</code>、<code>.mkd</code>、<code>.mkdn</code></td><td>正常打开并渲染，安装时可选关联。</td></tr>
+      <tr><td><code>.mdx</code></td><td>P0 不支持，提示为“MDX 文档，本期不支持”；P1 评估。</td></tr>
+      <tr><td>其他扩展名</td><td>拒绝打开并提示支持的类型，不尝试按 Markdown 解析。</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="rule-72">7.2 编码识别</h3>
+  <ol>
+    <li>检测 BOM，优先按 BOM 指示的编码读取。</li>
+    <li>无 BOM 时尝试 UTF-8 严格解码。</li>
+    <li>失败后依次尝试 GB18030、UTF-16（大小端）。</li>
+    <li>仍失败时提示编码无法识别，并允许强制按 UTF-8 显示；手动选择编码在 P0 为 <span class="tag tbd">TBD</span>。</li>
+  </ol>
+  <p>识别结果与文件路径一起用于阅读位置记录，重新打开时沿用同一编码策略。</p>
+
+  <h3 id="rule-73">7.3 渲染基线</h3>
+  <ul>
+    <li>以 CommonMark 为语法基线，叠加 GFM 扩展：表格、任务列表、删除线、自动链接。</li>
+    <li>额外支持：脚注、front matter 信息卡、围栏代码块语言标注。</li>
+    <li>文档中出现的扩展语法若不支持，按普通文本呈现，不报错、不中断整篇渲染。</li>
+    <li>原始 HTML 默认按纯文本显示；开启渲染后仍禁止脚本、iframe、表单与事件处理器。</li>
+    <li>外部链接交由系统浏览器处理；应用内不发生页面跳转。</li>
+  </ul>
+
+  <h3 id="rule-75">7.4 大文档降级</h3>
+  <p>阈值以下表为准，数值为初始设定，需在实机样本上校准 <span class="tag">Assumption, TBD</span>。</p>
+  <table>
+    <thead><tr><th style="width:150px;">文档大小</th><th>行为</th></tr></thead>
+    <tbody>
+      <tr><td>≤ 2 MB</td><td>完整渲染、完整目录与搜索高亮。</td></tr>
+      <tr><td>2–10 MB</td><td>首屏优先呈现，非首屏图等重要资源延后；搜索输入阶段限量高亮。</td></tr>
+      <tr><td>&gt; 10 MB</td><td>进入“大文档模式”：分块呈现，目录与搜索仍可用，顶部显示模式提示。</td></tr>
+    </tbody>
+  </table>
+  <p>任何情况下都不允许整页空白、卡死滚动或让搜索不可用。</p>
+
+  <h3 id="rule-76">7.5 阅读位置判定</h3>
+  <ul>
+    <li>优先记录视口顶部最近的一个标题锚点，以及该标题到视口顶部的相对偏移。</li>
+    <li>文档没有任何标题时，记录滚动百分比作为替代。</li>
+    <li>恢复时若锚点存在，按锚点与偏移还原；锚点不存在则使用滚动百分比；两者都不可用时回到顶部并提示。</li>
+    <li>阅读位置按文件绝对路径归属；文件被移动后视为新文档，不恢复旧位置。</li>
+    <li>搜索跳转、目录跳转同样更新当前位置，不区分来源。</li>
+  </ul>
+
+  <h3 id="rule-77">7.6 快捷键</h3>
+  <table>
+    <thead><tr><th style="width:190px;">快捷键</th><th>行为</th></tr></thead>
+    <tbody>
+      <tr><td><code>Ctrl</code> + <code>O</code></td><td>打开文件</td></tr>
+      <tr><td><code>Ctrl</code> + <code>F</code></td><td>打开/关闭当前文档搜索</td></tr>
+      <tr><td><code>Ctrl</code> + <code>,</code></td><td>打开设置</td></tr>
+      <tr><td><code>Ctrl</code> + <code>P</code></td><td>打印 / 导出 PDF</td></tr>
+      <tr><td><code>Ctrl</code> + 滚轮</td><td>调整正文字号</td></tr>
+      <tr><td><code>Ctrl</code> + <code>0</code></td><td>重置字号</td></tr>
+      <tr><td><code>Ctrl</code> + <code>Home</code></td><td>回到文档顶部</td></tr>
+      <tr><td><code>Ctrl</code> + <code>End</code></td><td>跳到文档末尾</td></tr>
+      <tr><td><code>Ctrl</code> + <code>Shift</code> + <code>F</code></td><td>切换专注模式</td></tr>
+      <tr><td><code>Esc</code></td><td>退出专注模式 / 关闭搜索条 / 关闭图片放大</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="rule-78">7.7 单实例与窗口</h3>
+  <ul>
+    <li>应用为单实例运行。再次启动或双击文件时，把打开请求交给已运行的窗口，并将该窗口置于前台。</li>
+    <li>P0 一个窗口承载一个文档；打开新文件替换当前文档，替换前保存阅读位置。</li>
+    <li>关闭窗口即退出应用，不常驻托盘，不保留后台进程。</li>
+    <li>多标签与多窗口能力为 P1，届时需重新定义“替换”与“新增标签”的判定。</li>
+  </ul>
+</section>
+
+<section id="sec-8">
+  <h2>8 · 待确认问题</h2>
+  <p>以下问题会改变范围或默认行为，需在开发前确认；未确认项已在正文中标注为 TBD 或 Assumption。</p>
+  <table>
+    <thead>
+      <tr><th style="width:52px;">编号</th><th>问题</th><th style="width:220px;">影响</th><th style="width:200px;">当前处理</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Q1</td><td>产品正式名称、图标与发布主体</td><td>安装包、文件关联、关于页</td><td>暂用 MDPro <span class="tag tbd">TBD</span></td></tr>
+      <tr><td>Q2</td><td>数学公式与 Mermaid 图表是否进入 P0</td><td>渲染能力与依赖体积</td><td>暂定 P1，按文本显示</td></tr>
+      <tr><td>Q3</td><td>是否需要文件夹浏览与多标签</td><td>信息架构、导航与状态模型</td><td>暂定 P1</td></tr>
+      <tr><td>Q4</td><td>是否允许用户在设置中开启原始 HTML 渲染</td><td>安全默认值与兼容性</td><td>默认关闭</td></tr>
+      <tr><td>Q5</td><td>自动更新的策略与更新源</td><td>分发运营与安全校验</td><td>P0 手动检查，P1 自动更新</td></tr>
+      <tr><td>Q6</td><td>是否采集本地崩溃日志、是否允许用户主动上报</td><td>隐私声明与问题定位</td><td>默认不采集 <span class="tag tbd">TBD</span></td></tr>
+      <tr><td>Q7</td><td>最低支持 Windows 10 1803 是否合适</td><td>安装包与兼容性测试范围</td><td>当前最低 1803</td></tr>
+      <tr><td>Q8</td><td>是否需要便携版（免安装）</td><td>分发渠道与设置存储位置</td><td>暂定 P1</td></tr>
+      <tr><td>Q9</td><td>编码无法识别时是否需要手动选择编码</td><td>异常恢复完整性</td><td>P0 仅强制 UTF-8 <span class="tag tbd">TBD</span></td></tr>
+      <tr><td>Q10</td><td>大文档降级阈值（2 MB / 10 MB）是否合适</td><td>性能体验与实现复杂度</td><td>待实机样本校准</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <span>MDPro PRD · v0.1 草稿</span>
+  <span>2026-11-21 · 本文档描述产品行为，不包含技术实现方案</span>
+</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var targets = links.map(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    return document.getElementById(id);
+  }).filter(Boolean);
+
+  function update() {
+    var y = window.scrollY + 140;
+    var current = targets[0];
+    for (var i = 0; i < targets.length; i++) {
+      if (targets[i].getBoundingClientRect().top + window.scrollY <= y) {
+        current = targets[i];
+      }
+    }
+    links.forEach(function (a) {
+      a.classList.toggle('active', current && a.getAttribute('href') === '#' + current.id);
+    });
+  }
+
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () {
+        update();
+        ticking = false;
+      });
+    }
+  }, { passive: true });
+  update();
+})();
+</script>
+</body>
+</html>
