@@ -1004,6 +1004,54 @@ body {
   color: var(--accent);
 }
 
+/* ---------- Mermaid 图表 ---------- */
+
+.mermaid-block {
+  margin: 0 0 1.2em;
+  padding: 18px 16px;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.mermaid-block svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-block.is-loading {
+  min-height: 96px;
+}
+
+.mermaid-block.is-loading::before {
+  content: "正在渲染图表…";
+  display: block;
+  padding: 36px 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+/* 语法错误时回退为普通代码块样式展示源码。 */
+.mermaid-block.is-failed {
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+}
+
+.mermaid-block.is-failed pre {
+  margin: 0;
+}
+
+.mermaid-error {
+  margin: 0 0 6px;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
 /* ---------- front matter 信息卡 ---------- */
 
 .frontmatter {

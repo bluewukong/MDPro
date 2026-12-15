@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { convertFileSrc, openExternal } from "../lib/bridge";
+import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
+import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
 
 interface Props {
@@ -34,6 +36,14 @@ async function copyText(text: string): Promise<boolean> {
 
 export function DocumentChunk({ html, docDir }: Props) {
   const ref = useRef<HTMLElement>(null);
+  const theme = useSettingsStore((state) => state.settings.theme);
+
+  // Mermaid 占位块出现后按需加载渲染；主题切换时用新主题重绘。
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !hasMermaidBlocks(root)) return;
+    void renderMermaidBlocks(root);
+  }, [html, theme]);
 
   // 图片路径相对文档目录解析，远程图片默认不发起请求（PRD FR-02 / FR-11）。
   useEffect(() => {

@@ -20,6 +20,20 @@ md.use(footnote);
 // 只读展示勾选状态：复选框禁用，不提供交互（PRD FR-02）。
 md.use(taskLists, { enabled: false, label: false });
 
+const renderDefaultFence =
+  md.renderer.rules.fence ??
+  ((tokens, index, options, _env, self) =>
+    self.renderToken(tokens, index, options));
+
+// Mermaid 依赖 DOM 测量文字，无法在 Worker 内渲染：这里只输出占位块，
+// 由主线程在文档含图表时按需加载 mermaid 并替换为 SVG（TECH_DESIGN 2.1）。
+md.renderer.rules.fence = (tokens, index, options, env, self) => {
+  const token = tokens[index];
+  const lang = token.info.trim().split(/\s+/)[0]?.toLowerCase();
+  if (lang !== "mermaid") return renderDefaultFence(tokens, index, options, env, self);
+  return `<div class="mermaid-block" data-mermaid-src="${md.utils.escapeHtml(token.content)}"></div>`;
+};
+
 const CHUNK_CHAR_LIMIT = 160_000;
 
 self.onmessage = (event: MessageEvent<ParseRequest>) => {
