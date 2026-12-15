@@ -1,4 +1,12 @@
-import { ChevronDown, ChevronRight, FileText, Folder, RefreshCw } from "lucide-react";
+import {
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Folder,
+  Locate,
+  RefreshCw,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listDirectory } from "../lib/bridge";
 import type { DirEntryInfo } from "../shared/ipc";
@@ -47,7 +55,7 @@ function DirNode({
         style={{ paddingLeft: indent }}
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        title={entry.path}
+        title={displayPath(entry.path)}
       >
         <span className="explorer__chevron" aria-hidden>
           {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -85,7 +93,7 @@ function DirNode({
                   }`}
                   style={{ paddingLeft: indent + 20 }}
                   onClick={() => void openFile(child.path)}
-                  title={child.path}
+                  title={displayPath(child.path)}
                 >
                   <FileText size={14} aria-hidden className="explorer__icon" />
                   <span className="explorer__label">{child.name}</span>
@@ -99,19 +107,50 @@ function DirNode({
   );
 }
 
+/** 去掉 Windows 长路径前缀，便于展示与拼接父级目录。 */
+function displayPath(path: string): string {
+  if (path.startsWith("\\\\?\\UNC\\")) return `\\\\${path.slice(8)}`;
+  if (path.startsWith("\\\\?\\")) return path.slice(4);
+  return path;
+}
+
+/** 取上一级目录；盘符根与 UNC 共享根没有可访问的父级，返回 null。 */
+function parentDirectory(path: string): string | null {
+  const normalized = path.replace(/[\\/]+$/, "");
+  const index = Math.max(normalized.lastIndexOf("\\"), normalized.lastIndexOf("/"));
+  if (index < 0) return null;
+
+  const parent = normalized.slice(0, index);
+  if (parent === "") return "/";
+  // C: 需要补回分隔符才是有效的盘根路径。
+  if (/^[a-zA-Z]:$/.test(parent)) return `${parent}\\`;
+  // \\server 不是可读取的目录。
+  if (/^\\\\[^\\]+$/.test(parent)) return null;
+  return parent;
+}
+
 export function Explorer({ dir, currentPath }: ExplorerProps) {
   const [entries, setEntries] = useState<DirEntryInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [nonce, setNonce] = useState(0);
+  // 可向上浏览的根目录，初始跟随当前文档；切换文档时回到文档所在文件夹。
+  const docDir = displayPath(dir);
+  const [root, setRoot] = useState(docDir);
+  const prevDir = useRef(dir);
   const openFile = useDocumentStore((state) => state.openFile);
+
+  if (prevDir.current !== dir) {
+    prevDir.current = dir;
+    setRoot(docDir);
+  }
 
   const reload = useCallback(() => setNonce((value) => value + 1), []);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    listDirectory(dir)
+    listDirectory(root)
       .then((items) => {
         if (!alive) return;
         setEntries(items);
@@ -126,25 +165,49 @@ export function Explorer({ dir, currentPath }: ExplorerProps) {
     return () => {
       alive = false;
     };
-  }, [dir, nonce]);
+  }, [root, nonce]);
 
-  const folderName = dir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || dir;
+  const parent = parentDirectory(root);
+  const rootLabel = root.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || root;
 
   return (
     <div className="explorer">
       <div className="explorer__head">
-        <span className="explorer__root" title={dir}>
-          {folderName}
+        <span className="explorer__root" title={root}>
+          {rootLabel}
         </span>
-        <button
-          type="button"
-          className="icon-btn icon-btn--sm"
-          onClick={reload}
-          title="刷新"
-          aria-label="刷新文件列表"
-        >
-          <RefreshCw size={13} aria-hidden />
-        </button>
+        <div className="explorer__actions">
+          {root !== docDir && (
+            <button
+              type="button"
+              className="icon-btn icon-btn--sm"
+              onClick={() => setRoot(docDir)}
+              title="回到文档所在目录"
+              aria-label="回到文档所在目录"
+            >
+              <Locate size={13} aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm"
+            onClick={() => parent && setRoot(parent)}
+            disabled={!parent}
+            title="上一级目录"
+            aria-label="上一级目录"
+          >
+            <ArrowUp size={13} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm"
+            onClick={reload}
+            title="刷新"
+            aria-label="刷新文件列表"
+          >
+            <RefreshCw size={13} aria-hidden />
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -172,7 +235,7 @@ export function Explorer({ dir, currentPath }: ExplorerProps) {
                   }`}
                   style={{ paddingLeft: 6 }}
                   onClick={() => void openFile(entry.path)}
-                  title={entry.path}
+                  title={displayPath(entry.path)}
                 >
                   <FileText size={14} aria-hidden className="explorer__icon" />
                   <span className="explorer__label">{entry.name}</span>
