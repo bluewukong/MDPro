@@ -60,6 +60,8 @@ export function buildTextIndex(docKey: string): TextIndex | null {
       if (!inBody) return NodeFilter.FILTER_REJECT;
       // 排除代码块“复制”按钮等交互文本。
       if (el.classList.contains("code-copy")) return NodeFilter.FILTER_REJECT;
+      // Mermaid 图表内容会被异步替换为 SVG，不纳入索引，避免命中指向已分离的节点。
+      if (el.closest(".mermaid-block")) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     },
   });
