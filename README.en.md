@@ -1,0 +1,162 @@
+# MDPro
+
+A lightweight, read-only Markdown reader built around one goal: make long documents comfortable to read.
+
+English | [简体中文](README.md)
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+
+![MDPro reading view](docs/images/reading.png)
+
+## Why another Markdown viewer
+
+Editors are everywhere, but reading a single Markdown file usually means opening a heavyweight IDE. MDPro does one thing: it renders, beautifully and instantly. No editing, no library, no network. Double-click a `.md` file, read it, close it.
+
+## Features
+
+- **Tunable typography** — font size 14–22 px, three line heights, three content widths, plus monospace and serif font options
+- **Four themes** — system / light / dark / sepia, each hand-tuned with its own color variables
+- **Linked outline** — the sidebar table of contents highlights the current section as you scroll, and supports collapsing and jump-to-heading
+- **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
+- **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; if the file is deleted, the current content stays as a read-only snapshot
+- **Reading position memory** — remembers scroll offset and active heading per file, and restores them on the next open
+- **Print / export to PDF** — `Ctrl+P` opens the system print dialog; the print stylesheet is always light and hides all UI chrome
+- **File browser** — the sidebar's Files tab lets you walk up and down the current directory and jump back to the open document's folder
+- **Recent files** — shared between the start page and the sidebar's Recent tab, with per-item removal
+- **Secure by default** — inline HTML and remote images are disabled until you explicitly enable them in settings
+
+CommonMark plus tables, task lists, footnotes, and YAML front matter are supported. UTF-8 / GBK and other encodings are detected automatically.
+
+## Screenshots
+
+| Full-text search | File browser |
+| --- | --- |
+| ![Full-text search](docs/images/search.png) | ![File browser](docs/images/files.png) |
+
+| Dark theme | Typography settings |
+| --- | --- |
+| ![Dark theme](docs/images/dark.png) | ![Typography settings](docs/images/settings.png) |
+
+## Install
+
+Download `MDPro_x.y.z_x64-setup.exe` from [Releases](../../releases):
+
+- Installs per user, no administrator rights required
+- Registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` file associations
+- Requires the WebView2 runtime (bundled with Windows 11 and recent Windows 10)
+
+The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
+
+## Usage
+
+| Action | Shortcut |
+| --- | --- |
+| Open file | `Ctrl+O` |
+| Full-text search | `Ctrl+F`, `Enter` next / `Shift+Enter` previous |
+| Print / export PDF | `Ctrl+P` |
+| Settings | `Ctrl+,` |
+| Focus mode | `Ctrl+Shift+F` |
+| Reset font size | `Ctrl+0` |
+| Adjust font size | `Ctrl + mouse wheel` |
+| Jump to top / bottom | `Ctrl+Home` / `Ctrl+End` |
+| Close the topmost layer | `Esc` |
+
+Files can also be opened by dragging them into the window, via a command-line argument, or through file association.
+
+## Build from source
+
+### Requirements
+
+- Windows 10 or later
+- [Node.js](https://nodejs.org/) 20+
+- [Rust](https://www.rust-lang.org/tools/install) 1.77+
+- WebView2 runtime
+
+### Commands
+
+```bash
+npm install
+
+# Development: Vite HMR plus the Tauri window
+npm run tauri dev
+
+# Production build: executable and installer
+npm run tauri build
+```
+
+Artifacts:
+
+- `src-tauri/target/release/mdpro.exe` — portable single file
+- `src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe` — NSIS installer
+
+Before submitting changes, make sure type checking and the Rust build pass:
+
+```bash
+npx tsc --noEmit
+cd src-tauri && cargo build
+```
+
+## Project layout
+
+```
+src/
+  components/     UI components (toolbar, sidebar, outline, search bar, settings)
+  stores/         zustand stores (document, settings, search, ui)
+  reader/         worker bridge, reading position, search highlight, print, file watching
+  shared/         IPC type definitions
+  styles/         global styles and theme variables
+src-tauri/
+  src/commands/   IPC commands (open, save position, list directory, reload)
+  src/fs/         document reading, encoding detection, path validation
+  src/watcher.rs  file watching built on notify
+  src/state.rs    persistence for settings, recent files, and reading positions
+doc/              PRD and technical design
+docs/images/      screenshots used by the README
+```
+
+### Implementation notes
+
+- Markdown is parsed in a Web Worker; long documents are rendered in chunks below a character limit so typing never blocks
+- Search indexes the plain text of the rendered DOM and marks matches with the CSS Custom Highlight API, leaving the DOM untouched
+- The file watcher watches the parent directory, debounces events, and confirms real changes via `mtime` + `size`
+
+## Data storage
+
+Settings and state live in `%APPDATA%\com.mdpro.reader\`:
+
+| File | Contents |
+| --- | --- |
+| `settings.json` | Theme, typography, and toggle settings |
+| `recent.json` | Recent files (up to 20) |
+| `positions.json` | Reading position per document |
+
+Delete that folder to restore defaults.
+
+## Known limitations
+
+- Windows only for now (both the NSIS packaging and file associations were validated on Windows)
+- Read-only by design; there is no editing capability
+- Single window, single document; no tabs yet
+- The installer is not code-signed
+
+## Documentation
+
+- [Product requirements](doc/PRD.md) (Chinese)
+- [Technical design](doc/TECH_DESIGN.md) (Chinese)
+
+## Contributing
+
+Issues and pull requests are welcome. Before submitting:
+
+1. Branch off `master`
+2. Make sure `npx tsc --noEmit` and `cargo build` pass
+3. Explain the motivation and how you verified the change in the PR description
+
+For new features, please open an issue first so we can check it against the "read-only, lightweight" scope.
+
+## License
+
+[MIT](LICENSE)

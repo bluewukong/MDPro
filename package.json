@@ -2,6 +2,9 @@
   "name": "mdpro",
   "private": true,
   "version": "0.1.0",
+  "description": "轻量只读 Markdown 阅读器，基于 Tauri + React",
+  "license": "MIT",
+  "author": "MDPro contributors",
   "type": "module",
   "scripts": {
     "dev": "vite",
