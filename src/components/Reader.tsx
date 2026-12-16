@@ -11,6 +11,7 @@ import type { Heading } from "../shared/worker-protocol";
 import { useDocumentStore } from "../stores/document";
 import { useSearchStore } from "../stores/search";
 import { useSettingsStore } from "../stores/settings";
+import { useUiStore } from "../stores/ui";
 import { DocumentChunk } from "./DocumentChunk";
 import { FrontMatterCard } from "./FrontMatterCard";
 
@@ -61,6 +62,20 @@ export function Reader() {
     if (!doc) {
       targetRef.current = null;
       restoringRef.current = false;
+      restoredKeyRef.current = null;
+      return;
+    }
+    // 文档内链接携带的锚点优先于阅读位置恢复（如 xxx.md#section）。
+    const pendingAnchor = useUiStore.getState().pendingAnchor;
+    if (pendingAnchor) {
+      useUiStore.getState().setPendingAnchor(null);
+      targetRef.current = {
+        anchorId: pendingAnchor,
+        offset: 0,
+        percent: 0,
+        updatedAt: Date.now(),
+      };
+      restoringRef.current = true;
       restoredKeyRef.current = null;
       return;
     }

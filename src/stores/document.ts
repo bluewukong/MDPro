@@ -10,6 +10,7 @@ import type { AppError, DocumentPayload, RecentItem } from "../shared/ipc";
 import { toAppError } from "../shared/ipc";
 import type { Heading, WorkerMessage } from "../shared/worker-protocol";
 import { useSettingsStore } from "./settings";
+import { useUiStore } from "./ui";
 
 type Status = "idle" | "loading" | "ready" | "error";
 
@@ -34,6 +35,7 @@ interface DocumentState {
   retryAsUtf8: () => Promise<void>;
   closeDocument: () => void;
   dismissNotice: () => void;
+  setNotice: (message: string | null) => void;
   setRecent: (recent: RecentItem[]) => void;
   removeRecentItem: (path: string) => Promise<void>;
   handleExternalChange: () => Promise<void>;
@@ -138,6 +140,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       } catch (error) {
         const appError = toAppError(error);
         if (token !== jobToken) return;
+        // 打开失败时丢弃链接跳转携带的锚点，避免影响下次打开的位置逻辑。
+        useUiStore.getState().setPendingAnchor(null);
         if (previous) {
           set({ status: "ready", notice: appError.message });
         } else {
@@ -203,6 +207,10 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
 
     dismissNotice() {
       set({ notice: null });
+    },
+
+    setNotice(message) {
+      set({ notice: message });
     },
 
     setRecent(recent) {

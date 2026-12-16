@@ -2,12 +2,24 @@ import { useEffect, useRef } from "react";
 import { convertFileSrc, openExternal } from "../lib/bridge";
 import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
+import { useDocumentStore } from "../stores/document";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
 
 interface Props {
   html: string;
   docDir: string;
+}
+
+/** 应用内可直接打开的 Markdown 扩展名，与文件选择器保持一致。 */
+const MARKDOWN_EXT = /\.(md|markdown|mdown|mkd|mkdn)$/i;
+
+function decodeFragment(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -116,42 +128,71 @@ export function DocumentChunk({ html, docDir }: Props) {
     return () => root.removeEventListener("click", onClick);
   }, [html]);
 
-  // 链接不改变应用页面；站内锚点滚动，外链交给系统浏览器，点击图片放大。
+  // 链接：站内锚点全局滚动，http(s)/mailto 交给系统浏览器，本地 Markdown
+  // 链接在应用内打开；未被链接包裹的图片点击放大（PRD FR-02 / FR-11）。
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
 
+    const scrollToAnchor = (id: string) => {
+      // 文档按 h1 分块渲染，锚点目标可能位于其他块，必须全局查找。
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    };
+
     const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
-
-      const image = target?.closest("img") as HTMLImageElement | null;
-      if (image?.src) {
-        event.preventDefault();
-        useUiStore.getState().setZoomSrc(image.src);
-        return;
-      }
-
       const anchor = target?.closest("a");
-      if (!anchor) return;
-
-      event.preventDefault();
-      const href = anchor.getAttribute("href") ?? "";
-
-      if (href.startsWith("#")) {
-        try {
-          root.querySelector(href)?.scrollIntoView({ block: "start" });
-        } catch {
-          // 非法的选择器直接忽略
+      if (!anchor) {
+        const image = target?.closest("img") as HTMLImageElement | null;
+        if (image?.src) {
+          event.preventDefault();
+          useUiStore.getState().setZoomSrc(image.src);
         }
         return;
       }
 
-      if (href) void openExternal(href).catch(() => undefined);
+      event.preventDefault();
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href) return;
+
+      if (href.startsWith("#")) {
+        scrollToAnchor(decodeFragment(href.slice(1)));
+        return;
+      }
+
+      if (/^(https?|mailto):/i.test(href)) {
+        void openExternal(href).catch(() => undefined);
+        return;
+      }
+
+      // 其余按本地链接处理：解析为绝对路径，仅允许打开 Markdown 文件。
+      const hashIndex = href.indexOf("#");
+      const path = resolveAssetPath(
+        docDir,
+        hashIndex === -1 ? href : href.slice(0, hashIndex),
+      );
+      if (!path) {
+        useDocumentStore.getState().setNotice("链接协议不受支持，已阻止打开");
+        return;
+      }
+
+      if (!MARKDOWN_EXT.test(path)) {
+        useDocumentStore.getState().setNotice("仅支持打开 Markdown 文件链接");
+        return;
+      }
+
+      if (hashIndex !== -1) {
+        useUiStore
+          .getState()
+          .setPendingAnchor(decodeFragment(href.slice(hashIndex + 1)));
+      }
+      void useDocumentStore.getState().openFile(path);
     };
 
     root.addEventListener("click", onClick);
     return () => root.removeEventListener("click", onClick);
-  }, [html]);
+  }, [html, docDir]);
 
   return (
     <section
