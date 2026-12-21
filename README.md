@@ -4,6 +4,8 @@
 
 [English](README.en.md) | 简体中文
 
+[![release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=release&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
+[![下载安装包](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
@@ -42,13 +44,16 @@
 
 ## 下载与安装
 
-从 [Releases](../../releases) 下载 `MDPro_x.y.z_x64-setup.exe`：
+[![安装包](https://img.shields.io/badge/安装包-x64-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
+[![免安装](https://img.shields.io/badge/免安装-exe-6b7280?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe)
+[![最新版本](https://img.shields.io/github/v/release/bluewukong/MDPro?label=最新版本&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
 
-- 按当前用户安装，无需管理员权限
-- 安装时注册 `.md` `.markdown` `.mdown` `.mkd` `.mkdn` 文件关联
-- 依赖 WebView2 运行时（Windows 11 与较新的 Windows 10 已内置）
+| 下载 | 说明 |
+| --- | --- |
+| [`MDPro_0.1.1_x64-setup.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe) | NSIS 安装包，按当前用户安装，注册 `.md` `.markdown` `.mdown` `.mkd` `.mkdn` 文件关联，无需管理员权限 |
+| [`mdpro.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe) | 免安装单文件，下载后直接运行，不写入注册表 |
 
-安装包未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「仍要运行」即可。
+依赖 WebView2 运行时（Windows 11 与较新的 Windows 10 已内置）。安装包未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「仍要运行」即可。
 
 ## 使用
 

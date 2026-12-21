@@ -4,6 +4,8 @@ A lightweight, read-only Markdown reader built around one goal: make long docume
 
 English | [简体中文](README.md)
 
+[![release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=release&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
+[![Download installer](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
@@ -42,13 +44,16 @@ CommonMark plus tables, task lists, footnotes, and YAML front matter are support
 
 ## Install
 
-Download `MDPro_x.y.z_x64-setup.exe` from [Releases](../../releases):
+[![Installer](https://img.shields.io/badge/Installer-x64-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
+[![Portable](https://img.shields.io/badge/Portable-exe-6b7280?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe)
+[![Latest release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=Latest&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
 
-- Installs per user, no administrator rights required
-- Registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` file associations
-- Requires the WebView2 runtime (bundled with Windows 11 and recent Windows 10)
+| Download | Description |
+| --- | --- |
+| [`MDPro_0.1.1_x64-setup.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe) | NSIS installer; per-user install, registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` associations, no admin rights required |
+| [`mdpro.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe) | Portable single file; run directly, nothing written to the registry |
 
-The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
+Requires the WebView2 runtime (built into Windows 11 and recent Windows 10). The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
 
 ## Usage
 

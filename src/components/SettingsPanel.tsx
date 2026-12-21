@@ -181,6 +181,27 @@ export function SettingsPanel() {
         </button>
       </div>
 
+      <div className="settings__row">
+        <div className="settings__label-wrap">
+          <span className="settings__label">加载远程图片</span>
+          <span className="settings__hint">
+            允许加载 http(s) 远程图片；关闭时远程图片仅显示占位，避免泄露阅读行为
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`switch${settings.loadRemoteImages ? " is-on" : ""}`}
+          onClick={() =>
+            patch({ loadRemoteImages: !settings.loadRemoteImages })
+          }
+          role="switch"
+          aria-checked={settings.loadRemoteImages}
+          aria-label="加载远程图片"
+        >
+          <span className="switch__knob" />
+        </button>
+      </div>
+
       <div className="settings__footer">
         <span className="settings__version">
           MDPro{version ? ` v${version}` : ""}

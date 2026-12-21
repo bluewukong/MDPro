@@ -65,26 +65,38 @@ export function DocumentChunk({ html, docDir }: Props) {
     void renderMathBlocks(root);
   }, [html]);
 
-  // 图片路径相对文档目录解析，远程图片默认不发起请求（PRD FR-02 / FR-11）。
+  // 图片路径相对文档目录解析；远程图片默认不发起请求，开启“加载远程图片”
+  // 后直连加载（PRD FR-02 / FR-11）。保留 data-md-src 以便切换设置时重算。
+  const loadRemoteImages = useSettingsStore(
+    (state) => state.settings.loadRemoteImages,
+  );
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
 
     root.querySelectorAll<HTMLImageElement>("img[data-md-src]").forEach((img) => {
       const raw = img.getAttribute("data-md-src") ?? "";
-      img.removeAttribute("data-md-src");
-
       const path = resolveAssetPath(docDir, raw);
-      if (!path) {
-        img.classList.add("image-blocked");
-        if (!img.alt) img.alt = "已阻止加载的图片";
+
+      if (path) {
+        img.classList.remove("image-blocked");
+        img.loading = "lazy";
+        img.src = convertFileSrc(path);
         return;
       }
 
-      img.loading = "lazy";
-      img.src = convertFileSrc(path);
+      if (loadRemoteImages && /^https?:\/\//i.test(raw)) {
+        img.classList.remove("image-blocked");
+        img.loading = "lazy";
+        img.src = raw;
+        return;
+      }
+
+      img.classList.add("image-blocked");
+      img.removeAttribute("src");
+      if (!img.alt) img.alt = "已阻止加载的图片";
     });
-  }, [html, docDir]);
+  }, [html, docDir, loadRemoteImages]);
 
   // 代码块复制按钮：内容取原始文本，不破坏高亮结构（PRD FR-03）。
   useEffect(() => {

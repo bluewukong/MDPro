@@ -145,10 +145,13 @@ function annotateHeadings(tokens: ReturnType<MarkdownIt["parse"]>): Heading[] {
 /** 图片暂不写入 src：主线程按文档目录解析后再决定是否加载（PRD FR-02）。 */
 function prepareImages(tokens: ReturnType<MarkdownIt["parse"]>): void {
   for (const token of tokens) {
-    if (token.type !== "image") continue;
-    const src = token.attrGet("src");
-    token.attrs = (token.attrs ?? []).filter(([name]) => name !== "src");
-    if (src) token.attrSet("data-md-src", src);
+    if (token.type === "image") {
+      const src = token.attrGet("src");
+      token.attrs = (token.attrs ?? []).filter(([name]) => name !== "src");
+      if (src) token.attrSet("data-md-src", src);
+    }
+    // 图片是行内内容，嵌套在 inline 令牌的 children 中，必须递归处理。
+    if (token.children) prepareImages(token.children);
   }
 }
 
