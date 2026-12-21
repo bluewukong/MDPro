@@ -48,7 +48,14 @@ export async function renderMathBlocks(root: HTMLElement): Promise<void> {
         throwOnError: false,
         output: "html",
       });
-      if (requests.get(block) !== request || !block.isConnected) continue;
+      // 幂等：并发重复调用（如 StrictMode dev 下 effect 双执行）时，先到的一方
+      // 会写入结果并移除 data-katex-src；后到的一方重新读取时占位属性已不存在，
+      // 跳过写入，避免用空结果覆盖已正确渲染的内容。
+      if (
+        requests.get(block) !== request ||
+        !block.isConnected ||
+        block.getAttribute("data-katex-src") !== tex
+      ) continue;
       block.innerHTML = html;
       block.classList.add("is-rendered");
       // 已渲染完成：移除占位属性避免重复渲染，保留 class 供搜索索引排除。
