@@ -2,6 +2,7 @@
 import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import taskLists from "markdown-it-task-lists";
+import texmath from "markdown-it-texmath";
 import { parse as parseYaml } from "yaml";
 import type {
   Heading,
@@ -19,6 +20,25 @@ const md = new MarkdownIt({
 md.use(footnote);
 // 只读展示勾选状态：复选框禁用，不提供交互（PRD FR-02）。
 md.use(taskLists, { enabled: false, label: false });
+
+// 数学公式依赖字体与 CSS，无法在 Worker 内直接渲染：这里只输出占位块，
+// 由主线程在文档含公式时按需加载 KaTeX 并替换（TECH_DESIGN 2.1）。
+md.use(texmath, {
+  engine: {
+    renderToString(tex, { displayMode }) {
+      const display = displayMode === true;
+      const tag = display ? "div" : "span";
+      const cls = display ? "math-block" : "math-inline";
+      const safe = md.utils.escapeHtml(tex);
+      return (
+        `<${tag} class="${cls}" data-katex-src="${safe}" ` +
+        `data-katex-display="${display ? "1" : "0"}">${safe}</${tag}>`
+      );
+    },
+  },
+  // dollars：$x$ 行内 / $$x$$ 块级；brackets：\(x\) 行内 / \[x\] 块级。
+  delimiters: ["dollars", "brackets"],
+});
 
 const renderDefaultFence =
   md.renderer.rules.fence ??

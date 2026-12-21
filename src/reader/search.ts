@@ -62,6 +62,8 @@ export function buildTextIndex(docKey: string): TextIndex | null {
       if (el.classList.contains("code-copy")) return NodeFilter.FILTER_REJECT;
       // Mermaid 图表内容会被异步替换为 SVG，不纳入索引，避免命中指向已分离的节点。
       if (el.closest(".mermaid-block")) return NodeFilter.FILTER_REJECT;
+      // 数学公式渲染后文本节点为 KaTeX 内部结构，不纳入索引。
+      if (el.closest(".math-inline, .math-block")) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     },
   });

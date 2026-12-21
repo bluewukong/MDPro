@@ -1052,6 +1052,29 @@ body {
   font-size: 12.5px;
 }
 
+/* ---------- 数学公式（KaTeX） ---------- */
+
+.math-block {
+  margin: 1em 0;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  break-inside: avoid;
+}
+
+.math-inline {
+  white-space: nowrap;
+}
+
+/* 渲染前占位 / 渲染失败时回退为源码展示，配色与代码块一致。 */
+.math-block.is-failed,
+.math-inline.is-failed {
+  text-align: left;
+  white-space: pre-wrap;
+  color: var(--danger);
+  font-family: var(--font-mono);
+}
+
 /* ---------- front matter 信息卡 ---------- */
 
 .frontmatter {

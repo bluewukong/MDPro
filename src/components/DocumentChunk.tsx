@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { convertFileSrc, openExternal } from "../lib/bridge";
+import { hasMathBlocks, renderMathBlocks } from "../renderer/katex";
 import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
 import { useDocumentStore } from "../stores/document";
@@ -56,6 +57,13 @@ export function DocumentChunk({ html, docDir }: Props) {
     if (!root || !hasMermaidBlocks(root)) return;
     void renderMermaidBlocks(root);
   }, [html, theme]);
+
+  // 数学公式占位块出现后按需加载 KaTeX 渲染；颜色继承正文，无需随主题重绘。
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !hasMathBlocks(root)) return;
+    void renderMathBlocks(root);
+  }, [html]);
 
   // 图片路径相对文档目录解析，远程图片默认不发起请求（PRD FR-02 / FR-11）。
   useEffect(() => {
