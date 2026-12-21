@@ -60,6 +60,7 @@ pub fn run() {
             commands::remove_recent,
             commands::clear_recent,
             commands::reset_settings,
+            commands::get_latest_release,
             watcher::start_watch,
             watcher::stop_watch
         ])

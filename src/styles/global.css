@@ -1566,3 +1566,47 @@ body {
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* ===== 设置面板「关于」分区 ===== */
+.about__value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.about__link {
+  height: auto;
+  padding: 2px 6px;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+.about__link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.about__update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.about__status {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.about__status .about__download {
+  margin-left: 8px;
+  height: auto;
+  padding: 1px 8px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.about__status .about__download:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}

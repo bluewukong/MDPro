@@ -37,6 +37,14 @@ export async function openExternal(url: string): Promise<void> {
   return invoke("open_external", { url });
 }
 
+/** 查询 GitHub 最新发布版本，供「关于」面板检查更新。 */
+export async function getLatestRelease(): Promise<{
+  tag: string;
+  url: string;
+}> {
+  return invoke("get_latest_release");
+}
+
 export async function getBootstrapState(): Promise<BootstrapState> {
   return invoke<BootstrapState>("get_bootstrap_state");
 }

@@ -8,8 +8,11 @@ import type {
   ThemeMode,
   WidthMode,
 } from "../shared/ipc";
+import { getLatestRelease, openExternal } from "../lib/bridge";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
+
+const REPO_URL = "https://github.com/bluewukong/MDPro";
 
 interface Option<T extends string> {
   value: T;
@@ -65,12 +68,39 @@ const FONTS: Option<FontMode>[] = [
   { value: "serif", label: "衬线" },
 ];
 
+type UpdateStatus = "idle" | "checking" | "latest" | "available" | "error";
+
+function parseVersion(value: string): number[] {
+  return value
+    .replace(/^[^\d]+/, "")
+    .split(".")
+    .map((part) => Number.parseInt(part, 10) || 0);
+}
+
+/** latest 版本号是否严格高于 current（忽略前导 v，按数值逐段比较）。 */
+function isNewerVersion(latest: string, current: string): boolean {
+  const a = parseVersion(latest);
+  const b = parseVersion(current);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const av = a[i] ?? 0;
+    const bv = b[i] ?? 0;
+    if (av > bv) return true;
+    if (av < bv) return false;
+  }
+  return false;
+}
+
 export function SettingsPanel() {
   const settings = useSettingsStore((state) => state.settings);
   const update = useSettingsStore((state) => state.update);
   const close = useUiStore((state) => state.setSettingsOpen);
   const ref = useRef<HTMLDivElement>(null);
   const [version, setVersion] = useState("");
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
+  const [latest, setLatest] = useState<{ tag: string; url: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     getVersion()
@@ -96,6 +126,18 @@ export function SettingsPanel() {
   const patch = (value: Partial<Settings>) => update(value);
   const stepFont = (delta: number) =>
     patch({ fontSize: Math.min(22, Math.max(14, settings.fontSize + delta)) });
+
+  const checkUpdate = () => {
+    setUpdateStatus("checking");
+    getLatestRelease()
+      .then((info) => {
+        setLatest(info);
+        setUpdateStatus(
+          isNewerVersion(info.tag, version) ? "available" : "latest",
+        );
+      })
+      .catch(() => setUpdateStatus("error"));
+  };
 
   return (
     <div className="settings" ref={ref} role="dialog" aria-label="设置">
@@ -202,10 +244,54 @@ export function SettingsPanel() {
         </button>
       </div>
 
-      <div className="settings__footer">
-        <span className="settings__version">
-          MDPro{version ? ` v${version}` : ""}
+      <div className="settings__section">关于</div>
+
+      <div className="settings__row">
+        <span className="settings__label">当前版本</span>
+        <span className="about__value">v{version || "—"}</span>
+      </div>
+
+      <div className="settings__row">
+        <span className="settings__label">GitHub 仓库</span>
+        <button
+          type="button"
+          className="btn btn--quiet about__link"
+          onClick={() => void openExternal(REPO_URL)}
+        >
+          bluewukong/MDPro
+        </button>
+      </div>
+
+      <div className="settings__row settings__row--stack">
+        <div className="about__update-head">
+          <button
+            type="button"
+            className="btn btn--quiet"
+            onClick={checkUpdate}
+            disabled={updateStatus === "checking"}
+          >
+            {updateStatus === "checking" ? "检查中…" : "检查更新"}
+          </button>
+        </div>
+        <span className="about__status">
+          {updateStatus === "latest" && "已是最新版本"}
+          {updateStatus === "available" && latest && (
+            <>
+              发现新版本 {latest.tag}
+              <button
+                type="button"
+                className="btn btn--quiet about__download"
+                onClick={() => void openExternal(latest.url)}
+              >
+                前往下载
+              </button>
+            </>
+          )}
+          {updateStatus === "error" && "检查失败，请稍后重试"}
         </span>
+      </div>
+
+      <div className="settings__footer">
         <span className="settings__hint">设置即时生效，并自动保存</span>
       </div>
     </div>

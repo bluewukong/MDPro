@@ -26,6 +26,7 @@ encoding_rs = "0.8"
 chardetng = "0.1"
 notify = "6"
 notify-debouncer-mini = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 [profile.release]
 codegen-units = 1

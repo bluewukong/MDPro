@@ -5,6 +5,7 @@ use std::hash::{Hash, Hasher};
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
+use serde::Deserialize;
 use tauri::State;
 
 /// 记录每个文档当前版本号，保证前端可以丢弃过期消息。
@@ -281,4 +282,52 @@ pub fn open_external(url: String) -> Result<(), AppError> {
 
     tauri_plugin_opener::open_url(trimmed, None::<&str>)
         .map_err(|e| AppError::io(format!("打开链接失败：{e}")))
+}
+
+/// GitHub latest release 返回体中只取需要的字段，其余忽略。
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    html_url: String,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LatestRelease {
+    pub tag: String,
+    pub url: String,
+}
+
+/// 拉取 GitHub 最新发布版本，供前端「检查更新」使用。
+/// 网络请求在 Rust 端完成，渲染层无需放宽 CSP 的 connect-src。
+#[tauri::command]
+pub async fn get_latest_release() -> Result<LatestRelease, AppError> {
+    let client = reqwest::Client::builder()
+        .user_agent("MDPro-Updater")
+        .build()
+        .map_err(|e| {
+            AppError::new("update_check_failed", format!("无法创建网络客户端：{e}"))
+        })?;
+
+    let resp = client
+        .get("https://api.github.com/repos/bluewukong/MDPro/releases/latest")
+        .send()
+        .await
+        .map_err(|e| AppError::new("update_check_failed", format!("网络请求失败：{e}")))?;
+
+    if !resp.status().is_success() {
+        return Err(AppError::new(
+            "update_check_failed",
+            format!("GitHub 返回状态码 {}", resp.status()),
+        ));
+    }
+
+    let release: GithubRelease = resp.json().await.map_err(|e| {
+        AppError::new("update_check_failed", format!("解析返回内容失败：{e}"))
+    })?;
+
+    Ok(LatestRelease {
+        tag: release.tag_name,
+        url: release.html_url,
+    })
 }
