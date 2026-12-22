@@ -1,6 +1,6 @@
 [package]
 name = "mdpro"
-version = "0.1.2"
+version = "0.2.0"
 description = "MDPro — The Best Markdown Reader for Developers"
 authors = ["MDPro contributors"]
 license = "MIT"
