@@ -30,6 +30,7 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
 - **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
 - **Enhanced code blocks** — every code block shows line numbers on the left, and its header bar lets you fold/unfold and copy the raw source (without line numbers or fold markers); line numbers and the action bar are hidden when printing
+- **Image preview zoom & pan** — click an image to open a full-screen preview; scroll to zoom around the cursor (0.25×–8×), drag to pan, double-click to reset, and close with Esc or by clicking the background
 - **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
 - **Link hover preview** — hovering a link shows its real destination in the bottom-left corner: relative local paths resolve to absolute paths, while remote URLs and anchors are shown as-is
 - **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; if the file is deleted, the current content stays as a read-only snapshot

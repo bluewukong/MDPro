@@ -6,7 +6,7 @@
 
 **Status**: In Progress
 
-> 实现进度：**User Story 1（多文档标签页，P1）与 User Story 2（代码块行号/折叠，P2）已实现并合入 `main`**；User Story 3（图片缩放拖动）、User Story 4（macOS）待实现。
+> 实现进度：**User Story 1（多文档标签页，P1）、User Story 2（代码块行号/折叠，P2）与 User Story 3（图片预览缩放与拖动，P3）已实现并合入 `main`**；User Story 4（macOS）待实现。
 
 **Input**: User description: "把 MDPro 当作可继续迭代的开源项目，补齐：数学公式、Mermaid、代码块增强（复制/行号/折叠）、图片体验（相对路径/缩放预览）、跨平台（macOS，不做 Linux）、多文档标签页；已完成的能力同步更新到 README。先写 spec，再选择实现。"
 
@@ -25,7 +25,7 @@
 | 3. 代码块增强：折叠 | ❌ 未实现 | → User Story 2 |
 | 4. 图片体验：本地相对路径解析 | ✅ 已实现（按文档所在目录解析相对路径并加载本地图片） | 仅在 README 补录，不重做 |
 | 4. 图片体验：点击预览 | ✅ 已实现（点击图片全屏查看，Esc 关闭） | 仅在 README 补录，不重做 |
-| 4. 图片体验：缩放 / 拖动 | ❌ 未实现（仅能看原始尺寸，无法放大细节） | → User Story 3 |
+| 4. 图片体验：缩放 / 拖动 | ✅ 已实现（滚轮以光标为中心缩放、拖动平移、双击复位） | → User Story 3 |
 | 5. 跨平台：macOS | ❌ 未实现（目前仅提供 Windows 安装包） | → User Story 4 |
 | 5. 跨平台：Linux | — | 明确排除（FR-018） |
 | 6. 多文档标签页 | ❌ 未实现（单窗口单文档） | → User Story 1 |

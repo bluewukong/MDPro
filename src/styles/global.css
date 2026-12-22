@@ -1315,6 +1315,11 @@ body {
   max-height: 100%;
   border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
 }
 
 .focus-hint {

@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ErrorPage } from "./components/ErrorPage";
+import { ImagePreview } from "./components/ImagePreview";
 import { Reader } from "./components/Reader";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
@@ -214,6 +215,8 @@ export default function App() {
   // Ctrl + 滚轮只调整正文字号，不缩放页面（PRD FR-03）。
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
+      // 图片预览打开时，滚轮交给预览层缩放，不再调整正文字号。
+      if (useUiStore.getState().zoomSrc) return;
       if (!event.ctrlKey) return;
       event.preventDefault();
       const current = useSettingsStore.getState().settings.fontSize;
@@ -354,16 +357,7 @@ export default function App() {
         </div>
       )}
 
-      {zoomSrc && (
-        <div
-          className="zoom-overlay"
-          role="dialog"
-          aria-label="图片预览"
-          onClick={() => useUiStore.getState().setZoomSrc(null)}
-        >
-          <img src={zoomSrc} alt="" />
-        </div>
-      )}
+      {zoomSrc && <ImagePreview src={zoomSrc} />}
 
       {focusMode && <div className="focus-hint">按 Esc 退出专注模式</div>}
     </div>
