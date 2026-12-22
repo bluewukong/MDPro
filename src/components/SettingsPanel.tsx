@@ -290,10 +290,6 @@ export function SettingsPanel() {
           {updateStatus === "error" && "检查失败，请稍后重试"}
         </span>
       </div>
-
-      <div className="settings__footer">
-        <span className="settings__hint">设置即时生效，并自动保存</span>
-      </div>
     </div>
   );
 }
