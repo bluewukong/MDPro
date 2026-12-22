@@ -114,7 +114,9 @@ export function DocumentChunk({ html, docDir }: Props) {
     });
   }, [html, docDir, loadRemoteImages]);
 
-  // 代码块复制按钮：内容取原始文本，不破坏高亮结构（PRD FR-03）。
+  // 代码块增强：包裹 pre，构建「标题栏（折叠/语言/复制）+ 行号槽 + 代码主体」。
+  // 行号放在独立元素中，保证复制仍取原始源码（FR-009）；每次 html 变化重建，
+  // 默认展开（FR-010）。
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
@@ -122,31 +124,85 @@ export function DocumentChunk({ html, docDir }: Props) {
     root.querySelectorAll<HTMLElement>("pre").forEach((pre) => {
       if (pre.parentElement?.classList.contains("code-block")) return;
 
+      // 语言标签：取 <code class="language-xxx"> 的类名。
+      const codeEl = pre.querySelector("code");
+      const langMatch = codeEl
+        ? /language-([\w+-]+)/.exec(codeEl.className)
+        : null;
+      const lang = langMatch ? langMatch[1] : "";
+
+      // 行号：按换行切分，去掉末尾空行，避免多出一行。
+      const source = (codeEl ?? pre).textContent ?? "";
+      const lines = source.replace(/\n$/, "").split("\n");
+      const lineCount = lines.length;
+
       const wrapper = document.createElement("div");
       wrapper.className = "code-block";
-      pre.replaceWith(wrapper);
-      wrapper.appendChild(pre);
 
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "code-copy";
-      button.textContent = "复制";
-      wrapper.appendChild(button);
+      const bar = document.createElement("div");
+      bar.className = "code-block__bar";
+
+      const fold = document.createElement("button");
+      fold.type = "button";
+      fold.className = "code-fold";
+      fold.setAttribute("aria-label", "折叠代码块");
+      fold.setAttribute("aria-expanded", "true");
+      fold.textContent = "▾";
+
+      const label = document.createElement("span");
+      label.className = "code-block__label";
+      label.textContent = lang || "代码";
+
+      const hint = document.createElement("span");
+      hint.className = "code-block__hint";
+      hint.textContent = `已折叠 · ${lineCount} 行`;
+
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "code-copy";
+      copy.textContent = "复制";
+
+      bar.append(fold, label, hint, copy);
+
+      const body = document.createElement("div");
+      body.className = "code-block__body";
+
+      const gutter = document.createElement("div");
+      gutter.className = "code-gutter";
+      gutter.setAttribute("aria-hidden", "true");
+      gutter.textContent = lines.map((_, i) => String(i + 1)).join("\n");
+
+      pre.replaceWith(wrapper);
+      body.append(gutter, pre);
+      wrapper.append(bar, body);
     });
   }, [html]);
 
-  // 复制用事件委托，避免副作用重跑后按钮丢失监听器（React StrictMode）。
+  // 折叠 / 复制用事件委托，避免副作用重跑后按钮丢失监听器（React StrictMode）。
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
 
     const onClick = (event: MouseEvent) => {
-      const button = (event.target as HTMLElement | null)?.closest(
-        ".code-copy",
-      ) as HTMLButtonElement | null;
+      const target = event.target as HTMLElement | null;
+
+      const fold = target?.closest(".code-fold") as HTMLButtonElement | null;
+      if (fold) {
+        const block = fold.closest(".code-block");
+        if (!block) return;
+        const folded = block.classList.toggle("is-folded");
+        fold.setAttribute("aria-expanded", String(!folded));
+        fold.setAttribute("aria-label", folded ? "展开代码块" : "折叠代码块");
+        fold.textContent = folded ? "▸" : "▾";
+        return;
+      }
+
+      const button = target?.closest(".code-copy") as HTMLButtonElement | null;
       if (!button) return;
 
-      const pre = button.parentElement?.querySelector("pre");
+      // 复制取 <pre> 内原始文本；行号槽在 pre 之外，不会混入（FR-009）。
+      const block = button.closest(".code-block");
+      const pre = block?.querySelector("pre");
       if (!pre) return;
 
       const code = pre.querySelector("code");

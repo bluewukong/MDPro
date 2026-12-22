@@ -58,8 +58,11 @@ export function buildTextIndex(docKey: string): TextIndex | null {
       // 仅索引正文容器：排除 front matter 信息卡与其它非正文节点。
       const inBody = el.closest(".doc-chunk, .source-view") !== null;
       if (!inBody) return NodeFilter.FILTER_REJECT;
-      // 排除代码块“复制”按钮等交互文本。
+      // 排除代码块的复制按钮、行号槽与标题栏（折叠/语言/提示等非正文文本），
+      // 否则搜“1”会命中行号、搜语言名会命中标题。
       if (el.classList.contains("code-copy")) return NodeFilter.FILTER_REJECT;
+      if (el.closest(".code-gutter, .code-block__bar"))
+        return NodeFilter.FILTER_REJECT;
       // Mermaid 图表内容会被异步替换为 SVG，不纳入索引，避免命中指向已分离的节点。
       if (el.closest(".mermaid-block")) return NodeFilter.FILTER_REJECT;
       // 数学公式渲染后文本节点为 KaTeX 内部结构，不纳入索引。

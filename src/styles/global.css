@@ -1039,37 +1039,76 @@ body {
   overflow-wrap: break-word;
 }
 
-/* ---------- 代码块复制 ---------- */
+/* ---------- 代码块：行号 / 折叠 / 复制 ---------- */
 
 .code-block {
   position: relative;
   margin: 0 0 1.2em;
 }
 
-.code-block pre {
-  margin: 0;
+.code-block__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.code-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.code-fold:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.code-block__label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-faint);
+  text-transform: lowercase;
+}
+
+.code-block__hint {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  display: none;
+}
+
+.code-block.is-folded .code-block__hint {
+  display: inline;
 }
 
 .code-copy {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  height: 24px;
+  margin-left: auto;
+  height: 22px;
   padding: 0 9px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--bg-toolbar);
   color: var(--text-muted);
   font: inherit;
   font-size: 11.5px;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 100ms ease;
-}
-
-.code-block:hover .code-copy,
-.code-copy:focus-visible {
-  opacity: 1;
 }
 
 .code-copy:hover {
@@ -1079,6 +1118,43 @@ body {
 .code-copy.is-done {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.code-block__body {
+  display: flex;
+  overflow-x: auto;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+}
+
+.code-block.is-folded .code-block__body {
+  display: none;
+}
+
+.code-gutter {
+  flex: 0 0 auto;
+  position: sticky;
+  left: 0;
+  padding: 14px 10px 14px 14px;
+  text-align: right;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre;
+  user-select: none;
+  background: var(--bg-code);
+  border-right: 1px solid var(--border);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  flex: 1 0 auto;
 }
 
 /* ---------- Mermaid 图表 ---------- */
@@ -1487,6 +1563,22 @@ body {
   .markdown-body pre code {
     white-space: pre-wrap !important;
     word-break: break-word !important;
+  }
+
+  /* 打印时隐藏代码块的标题栏与行号槽，恢复原始代码块外观。 */
+  .code-block__bar,
+  .code-gutter {
+    display: none !important;
+  }
+  .code-block__body {
+    display: block !important;
+    border: none !important;
+    background: none !important;
+  }
+  .code-block pre {
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    overflow-x: auto !important;
   }
 
   .markdown-body table {
