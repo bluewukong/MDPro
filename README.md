@@ -30,7 +30,7 @@ AI 编程时代，Agent 每天生成大量 Markdown——PRD、技术方案、�
 - **数学公式**：支持行内 `$...$` 与块级 `$$...$$` 公式（KaTeX 渲染），技术文档与学习资料中的方程、矩阵可正确显示
 - **Mermaid 图表**：识别 ` ```mermaid ` 代码块并渲染流程图、时序图、类图等，切换主题时自动重绘配色
 - **代码块增强**：每个代码块左侧显示连续行号，标题栏可一键折叠/展开并复制纯源码（不含行号与折叠标记）；打印时自动隐藏行号与操作栏
-- **图片预览缩放与拖动**：点击文档中的图片打开全屏预览，滚轮以光标为中心缩放（0.25×–8×），按住拖动平移，双击复位，Esc 或点击背景关闭
+- **图片预览缩放与拖动**：支持本地相对路径图片解析，点击图片打开全屏预览，滚轮以光标为中心缩放（0.25×–8×），按住拖动平移，双击复位，Esc 或点击背景关闭
 - **全文搜索**：`Ctrl+F` 检索全文，命中项高亮，显示「第 n / 共 m 项」，回车逐项跳转
 - **链接悬停预览**：鼠标悬停在链接上时，左下角显示该链接的实际目标——本地相对路径解析为绝对路径，远程链接与锚点原样展示
 - **外部变更刷新**：文件被其他工具修改后自动重载并保持阅读位置；文件被删除时保留只读快照
@@ -39,6 +39,7 @@ AI 编程时代，Agent 每天生成大量 Markdown——PRD、技术方案、�
 - **文件浏览**：侧栏「文件」标签可在当前目录内逐级浏览，随时返回文档所在文件夹
 - **最近打开**：起始页与侧栏「最近」标签共享最近阅读记录，支持移除
 - **安全默认**：默认不渲染内联 HTML、不加载远程图片，可在设置中显式开启
+- **跨平台**：提供 Windows 安装包与 macOS `.dmg`/`.app`，核心阅读功能在两个平台行为一致
 
 支持 CommonMark 常规语法，以及表格、任务列表、脚注与 YAML front matter。自动识别 UTF-8 / GBK 等编码。
 
@@ -62,8 +63,11 @@ AI 编程时代，Agent 每天生成大量 Markdown——PRD、技术方案、�
 | --- | --- |
 | [`MDPro_0.1.1_x64-setup.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe) | NSIS 安装包，按当前用户安装，注册 `.md` `.markdown` `.mdown` `.mkd` `.mkdn` 文件关联，无需管理员权限 |
 | [`mdpro.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe) | 免安装单文件，下载后直接运行，不写入注册表 |
+| [macOS `.dmg` / `.app`](https://github.com/bluewukong/MDPro/releases/latest) | 从最新 Release 获取；未签名，首次打开按下方指引放行 |
 
-依赖 WebView2 运行时（Windows 11 与较新的 Windows 10 已内置）。安装包未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「仍要运行」即可。
+Windows 版依赖 WebView2 运行时（Windows 11 与较新的 Windows 10 已内置）。安装包未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「仍要运行」即可。
+
+macOS 版未做代码签名与公证，首次打开会被 Gatekeeper 拦截：右键应用选择「打开」，或在「系统设置 → 隐私与安全性」中点击「仍要打开」，之后即可正常运行。
 
 ## 使用
 
@@ -85,10 +89,10 @@ AI 编程时代，Agent 每天生成大量 Markdown——PRD、技术方案、�
 
 ### 环境要求
 
-- Windows 10 及以上
+- Windows 10 及以上，或 macOS 12 及以上
 - [Node.js](https://nodejs.org/) 20+
 - [Rust](https://www.rust-lang.org/tools/install) 1.77+
-- WebView2 运行时
+- Windows：WebView2 运行时；macOS：Xcode Command Line Tools（`xcode-select --install`）
 
 ### 命令
 
@@ -104,8 +108,8 @@ npm run tauri build
 
 构建产物：
 
-- `src-tauri/target/release/mdpro.exe` — 免安装单文件
-- `src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe` — NSIS 安装包
+- Windows：`src-tauri/target/release/mdpro.exe`（免安装单文件）、`src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe`（NSIS 安装包）
+- macOS：`src-tauri/target/release/bundle/macos/MDPro.app`、`src-tauri/target/release/bundle/dmg/MDPro_x.y.z_{arch}.dmg`
 
 提交前请确保类型检查与 Rust 编译通过：
 

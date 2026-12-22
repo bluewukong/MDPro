@@ -30,7 +30,7 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
 - **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
 - **Enhanced code blocks** — every code block shows line numbers on the left, and its header bar lets you fold/unfold and copy the raw source (without line numbers or fold markers); line numbers and the action bar are hidden when printing
-- **Image preview zoom & pan** — click an image to open a full-screen preview; scroll to zoom around the cursor (0.25×–8×), drag to pan, double-click to reset, and close with Esc or by clicking the background
+- **Image preview zoom & pan** — resolves local relative-path images; click an image to open a full-screen preview; scroll to zoom around the cursor (0.25×–8×), drag to pan, double-click to reset, and close with Esc or by clicking the background
 - **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
 - **Link hover preview** — hovering a link shows its real destination in the bottom-left corner: relative local paths resolve to absolute paths, while remote URLs and anchors are shown as-is
 - **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; if the file is deleted, the current content stays as a read-only snapshot
@@ -39,6 +39,7 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **File browser** — the sidebar's Files tab lets you walk up and down the current directory and jump back to the open document's folder
 - **Recent files** — shared between the start page and the sidebar's Recent tab, with per-item removal
 - **Secure by default** — inline HTML and remote images are disabled until you explicitly enable them in settings
+- **Cross-platform** — ships a Windows installer and a macOS `.dmg`/`.app`, with the same core reading experience on both platforms
 
 CommonMark plus tables, task lists, footnotes, and YAML front matter are supported. UTF-8 / GBK and other encodings are detected automatically.
 
@@ -62,8 +63,11 @@ CommonMark plus tables, task lists, footnotes, and YAML front matter are support
 | --- | --- |
 | [`MDPro_0.1.1_x64-setup.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe) | NSIS installer; per-user install, registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` associations, no admin rights required |
 | [`mdpro.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/mdpro.exe) | Portable single file; run directly, nothing written to the registry |
+| [macOS `.dmg` / `.app`](https://github.com/bluewukong/MDPro/releases/latest) | Grab it from the latest release; unsigned — see the note below to launch it |
 
-Requires the WebView2 runtime (built into Windows 11 and recent Windows 10). The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
+The Windows build requires the WebView2 runtime (built into Windows 11 and recent Windows 10). The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
+
+The macOS build is not signed or notarized, so Gatekeeper blocks the first launch: right-click the app and choose "Open", or go to System Settings → Privacy & Security and click "Open Anyway". After that it runs normally.
 
 ## Usage
 
@@ -85,10 +89,10 @@ Files can also be opened by dragging them into the window, via a command-line ar
 
 ### Requirements
 
-- Windows 10 or later
+- Windows 10 or later, or macOS 12 or later
 - [Node.js](https://nodejs.org/) 20+
 - [Rust](https://www.rust-lang.org/tools/install) 1.77+
-- WebView2 runtime
+- Windows: WebView2 runtime; macOS: Xcode Command Line Tools (`xcode-select --install`)
 
 ### Commands
 
@@ -104,8 +108,8 @@ npm run tauri build
 
 Artifacts:
 
-- `src-tauri/target/release/mdpro.exe` — portable single file
-- `src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe` — NSIS installer
+- Windows: `src-tauri/target/release/mdpro.exe` (portable single file), `src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe` (NSIS installer)
+- macOS: `src-tauri/target/release/bundle/macos/MDPro.app`, `src-tauri/target/release/bundle/dmg/MDPro_x.y.z_{arch}.dmg`
 
 Before submitting changes, make sure type checking and the Rust build pass:
 
