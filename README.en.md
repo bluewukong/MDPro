@@ -1,27 +1,33 @@
 # MDPro
 
-A lightweight, read-only Markdown reader built around one goal: make long documents comfortable to read.
+> **Just Read Markdown.**
+>
+> The Best Markdown Reader for Developers · Built for the AI Coding Era.
+
+A read-only Markdown reader made for developers in the AI coding era. No editing, no library, no network — double-click a `.md` file, read it, close it.
 
 English | [简体中文](README.md)
 
 [![release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=release&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
 [![Download installer](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 
 ![MDPro reading view](docs/images/reading.png)
 
-## Why another Markdown viewer
+## Why MDPro
 
-Editors are everywhere, but reading a single Markdown file usually means opening a heavyweight IDE. MDPro does one thing: it renders, beautifully and instantly. No editing, no library, no network. Double-click a `.md` file, read it, close it.
+In the AI coding era, agents generate Markdown by the thousands — PRDs, design docs, changelogs, architecture notes. Reading them usually means spinning up a heavyweight IDE: cluttered UI, accidental edits, and a long cold start. MDPro does one thing: read. No editing, no library, no network. Double-click a `.md` file and it renders instantly; close it and it's gone.
 
 ## Features
 
 - **Tunable typography** — font size 14–22 px, three line heights, three content widths, plus monospace and serif font options
 - **Four themes** — system / light / dark / sepia, each hand-tuned with its own color variables
 - **Linked outline** — the sidebar table of contents highlights the current section as you scroll, and supports collapsing and jump-to-heading
+- **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
+- **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
 - **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
 - **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; if the file is deleted, the current content stays as a read-only snapshot
 - **Reading position memory** — remembers scroll offset and active heading per file, and restores them on the next open
@@ -142,9 +148,9 @@ Delete that folder to restore defaults.
 
 ## Known limitations
 
-- Windows only for now (both the NSIS packaging and file associations were validated on Windows)
 - Read-only by design; there is no editing capability
-- Single window, single document; no tabs yet
+- A Windows installer ships today; a macOS build is in progress (Linux is out of scope for now)
+- Multi-document tabs are in progress; the current build is single window, single document
 - The installer is not code-signed
 
 ## Documentation
@@ -160,7 +166,7 @@ Issues and pull requests are welcome. Before submitting:
 2. Make sure `npx tsc --noEmit` and `cargo build` pass
 3. Explain the motivation and how you verified the change in the PR description
 
-For new features, please open an issue first so we can check it against the "read-only, lightweight" scope.
+For new features, please open an issue first so we can check it against the "read-only, developer-focused, secure-by-default" scope.
 
 ## License
 

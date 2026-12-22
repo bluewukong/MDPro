@@ -1,27 +1,33 @@
 # MDPro
 
-一个轻量的只读 Markdown 阅读器，专注「把文档读舒服」。
+> **Just Read Markdown.**
+>
+> The Best Markdown Reader for Developers · Built for the AI Coding Era.
+
+面向开发者的最佳 Markdown 阅读器，为 AI 编程时代而生。不做编辑、不建库、不联网，双击 `.md` 即读，关掉即走。
 
 [English](README.en.md) | 简体中文
 
 [![release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=release&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
 [![下载安装包](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.1.1/MDPro_0.1.1_x64-setup.exe)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 
 ![MDPro 阅读视图](docs/images/reading.png)
 
-## 为什么又造一个 Markdown 阅读器
+## 为什么选择 MDPro
 
-编辑器已经足够多了，但「只想安静读一份 Markdown」时往往要打开一个重型 IDE。MDPro 只做阅读：不做编辑、不建库、不联网，双击 `.md` 就能看到排版良好的正文，关掉即走。
+AI 编程时代，Agent 每天生成大量 Markdown——PRD、技术方案、变更日志、架构图说明。想读这些文档时，往往要启动一个重型 IDE：界面复杂、容易误改、还得等它加载。MDPro 只做阅读：不做编辑、不建库、不联网，双击 `.md` 就呈现排版良好的正文，关掉即走。
 
 ## 特性
 
 - **排版可控**：字号 14–22 px、三档行高、三档内容宽度，另有等宽与衬线字体可选
 - **四套主题**：跟随系统 / 浅色 / 深色 / 护眼，全部为手工调校的配色变量
 - **目录联动**：侧栏目录随滚动高亮当前章节，支持折叠与点击跳转
+- **数学公式**：支持行内 `$...$` 与块级 `$$...$$` 公式（KaTeX 渲染），技术文档与学习资料中的方程、矩阵可正确显示
+- **Mermaid 图表**：识别 ` ```mermaid ` 代码块并渲染流程图、时序图、类图等，切换主题时自动重绘配色
 - **全文搜索**：`Ctrl+F` 检索全文，命中项高亮，显示「第 n / 共 m 项」，回车逐项跳转
 - **外部变更刷新**：文件被其他工具修改后自动重载并保持阅读位置；文件被删除时保留只读快照
 - **阅读位置记忆**：按文件记住滚动位置与所在章节，下次打开直接回到原处
@@ -142,9 +148,9 @@ docs/images/      README 截图
 
 ## 已知限制
 
-- 目前仅提供 Windows 版本（NSIS 打包与文件关联均在 Windows 上验证）
 - 定位为只读阅读器，不提供任何编辑能力
-- 单窗口单文档，暂不支持多标签页
+- 当前发布 Windows 安装包；macOS 版本开发中（Linux 暂不在范围内）
+- 多文档标签页开发中，当前版本为单窗口单文档
 - 安装包未签名
 
 ## 文档
@@ -160,7 +166,7 @@ docs/images/      README 截图
 2. 保证 `npx tsc --noEmit` 与 `cargo build` 通过
 3. 在 PR 描述中说明改动动机与验证方式
 
-引入新功能前，建议先在 issue 中讨论，避免与「只读、轻量」的产品定位冲突。
+引入新功能前，建议先在 issue 中讨论，避免与「只读、面向开发者、安全默认」的产品定位冲突。
 
 ## 许可证
 

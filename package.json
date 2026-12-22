@@ -2,7 +2,7 @@
   "name": "mdpro",
   "private": true,
   "version": "0.1.2",
-  "description": "轻量只读 Markdown 阅读器，基于 Tauri + React",
+  "description": "The Best Markdown Reader for Developers — 面向开发者的只读 Markdown 阅读器",
   "license": "MIT",
   "author": "MDPro contributors",
   "type": "module",

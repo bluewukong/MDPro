@@ -1,7 +1,7 @@
 [package]
 name = "mdpro"
 version = "0.1.2"
-description = "MDPro - 只读 Markdown 阅读器"
+description = "MDPro — The Best Markdown Reader for Developers"
 authors = ["MDPro contributors"]
 license = "MIT"
 edition = "2021"

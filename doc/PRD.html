@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MDPro · Windows Markdown 阅读器 PRD</title>
+<title>MDPro · Markdown 阅读器 PRD</title>
 <style>
   :root{
     --ink:#1b1f24;
@@ -93,6 +93,13 @@
     color:var(--ink-soft);
     margin:0 0 20px;
   }
+  .brand{
+    font-size:17px;
+    font-weight:600;
+    color:var(--ink);
+    margin:0 0 6px;
+  }
+  .brand .slogan{color:var(--accent);}
   .meta{
     display:flex;
     flex-wrap:wrap;
@@ -346,12 +353,13 @@
 <main>
 <header class="doc-head">
   <div class="eyebrow">Product Requirements Document</div>
-  <h1>MDPro · Windows Markdown 阅读器</h1>
-  <p class="subtitle">只读、本地、双击即读的 Windows 桌面文档阅读工具</p>
+  <h1>MDPro · Markdown 阅读器</h1>
+  <p class="brand"><span class="slogan">Just Read Markdown.</span> — The Best Markdown Reader for Developers · Built for the AI Coding Era.</p>
+  <p class="subtitle">面向开发者的只读 Markdown 阅读器，为 AI 编程时代而生。</p>
   <div class="meta">
     <span>版本 v0.1 草稿</span>
     <span>2026-11-21</span>
-    <span>平台 Windows 10 / 11</span>
+    <span>平台 Windows 10 / 11（macOS 开发中）</span>
     <span>产品形态 桌面安装应用</span>
     <span>状态 待评审</span>
   </div>
@@ -359,7 +367,7 @@
 
 <section id="sec-1">
   <h2>1 · 背景与目标</h2>
-  <p class="lede">Markdown 已经是技术文档、内部资料和个人笔记的默认格式，但 Windows 上仍缺少一个“只为阅读”的轻量工具。</p>
+  <p class="lede">Markdown 已是技术文档与个人笔记的默认格式；进入 AI 编程时代后，Agent 每天还在生成大量 PRD、技术方案与变更日志。但想安静读一份 <code>.md</code> 时，往往要启动重型 IDE——界面复杂、容易误改。桌面端仍缺少一个“只为阅读”的轻量工具。</p>
   <p>用户收到一个 <code>.md</code> 文件时，通常只有三种选择：用代码编辑器打开，界面复杂且容易误改；拖进浏览器，缺少目录、阅读位置和稳定的排版；使用在线预览服务，需要上传文件且离线不可用。这个缺口导致“读一份文档”这件小事需要额外的心智成本。</p>
   <p>产品的回应是：把打开、排版、导航、定位、续读做成一条最短路径，并彻底去掉编辑能力与网络依赖。</p>
 
@@ -380,7 +388,7 @@
   <h2>2 · 产品契约</h2>
   <table>
     <tbody>
-      <tr><th style="width:110px;">主要用户</th><td>在 Windows 上接收或下载 Markdown 文件的用户：技术写作者、文档评审者、开发者、学生，以及只需要“看一眼文档”的非技术用户。</td></tr>
+      <tr><th style="width:110px;">主要用户</th><td>在桌面端接收或生成 Markdown 文档的开发者与技术写作者：阅读 AI Agent 产出的 PRD / 技术方案 / 变更日志，评审他人文档，或快速通读本地笔记。核心用户是开发者，也适用于任何“只想看一眼文档”的用户。</td></tr>
       <tr><th>使用时刻</th><td>拿到一份文档、需要快速通读或定位内容，而不想启动 IDE、编辑文件或上传到在线服务。</td></tr>
       <tr><th>触发</th><td>双击关联的 Markdown 文件、把文件拖入窗口、从应用内选择文件，或从最近记录继续阅读。</td></tr>
       <tr><th>核心任务</th><td>完整、准确地读完文档内容，并能定位章节与关键词。</td></tr>
@@ -434,7 +442,7 @@
     <li>账号体系、云同步、协作批注、分享链接；</li>
     <li>插件市场与自定义渲染脚本；</li>
     <li>文档库管理、标签、全文数据库；</li>
-    <li>macOS / Linux / 移动端（本期仅 Windows）。</li>
+    <li>Linux / 移动端（macOS 已纳入后续迭代范围，见 specs/）。</li>
   </ul>
 </section>
 

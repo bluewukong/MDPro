@@ -1,6 +1,8 @@
 # MDPro 技术方案
 
-Windows Markdown 只读阅读器的技术设计文档。
+> **Just Read Markdown.** — The Best Markdown Reader for Developers · Built for the AI Coding Era.
+
+面向开发者的只读 Markdown 阅读器技术设计文档。
 
 | 项目 | 内容 |
 | --- | --- |
@@ -19,7 +21,7 @@ Windows Markdown 只读阅读器的技术设计文档。
 
 | 项目 | 约束 |
 | --- | --- |
-| 运行平台 | Windows 10 1803 及以上、Windows 11；x64 为主，ARM64 待定 |
+| 运行平台 | Windows 10 1803 及以上、Windows 11（已发布）；macOS 规划中；x64 为主，ARM64 待定 |
 | 安装方式 | 当前用户安装，不要求管理员权限 |
 | 运行形态 | 单实例、单窗口单文档；无常驻后台服务、无托盘常驻 |
 | 网络 | 全部阅读功能离线可用；默认不发起任何网络请求 |

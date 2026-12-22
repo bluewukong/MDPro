@@ -11,7 +11,7 @@ export function StartPage() {
         M
       </div>
       <h1 className="state-page__title">MDPro</h1>
-      <p className="state-page__subtitle">只读 Markdown 阅读器</p>
+      <p className="state-page__subtitle">Just Read Markdown.</p>
 
       <button
         type="button"

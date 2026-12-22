@@ -40,8 +40,8 @@
     "publisher": "MDPro",
     "copyright": "Copyright © 2026 MDPro",
     "category": "Utility",
-    "shortDescription": "轻量只读 Markdown 阅读器",
-    "longDescription": "MDPro 是一款轻量的只读 Markdown 阅读器，支持目录、全文搜索、主题切换与打印。",
+    "shortDescription": "面向开发者的只读 Markdown 阅读器",
+    "longDescription": "MDPro 是面向开发者的只读 Markdown 阅读器（Just Read Markdown.），支持目录、全文搜索、主题切换与打印。",
     "fileAssociations": [
       {
         "ext": ["md", "markdown", "mdown", "mkd", "mkdn"],
