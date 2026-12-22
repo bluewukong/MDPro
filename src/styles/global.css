@@ -1180,6 +1180,37 @@ body {
   opacity: 0.75;
 }
 
+/* 悬停链接时显示实际目标的状态栏（左下角，类似浏览器链接预览）。 */
+.link-status {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 25;
+  max-width: 60%;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-top-right-radius: 8px;
+  background: var(--bg-toolbar);
+  color: var(--text-faint);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: link-status-in 0.12s ease-out;
+}
+
+@keyframes link-status-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reader {
     scroll-behavior: auto;

@@ -6,11 +6,14 @@ interface UiStore {
   zoomSrc: string | null;
   /** 文档内链接跳转携带的锚点：新文档渲染完成后滚动到该位置。 */
   pendingAnchor: string | null;
+  /** 当前鼠标悬停的链接实际目标（状态栏展示），无悬停时为 null。 */
+  hoveredLink: string | null;
   toggleFocus: () => void;
   setFocusMode: (value: boolean) => void;
   setSettingsOpen: (value: boolean) => void;
   setZoomSrc: (value: string | null) => void;
   setPendingAnchor: (value: string | null) => void;
+  setHoveredLink: (value: string | null) => void;
 }
 
 export const useUiStore = create<UiStore>((set, get) => ({
@@ -18,6 +21,7 @@ export const useUiStore = create<UiStore>((set, get) => ({
   settingsOpen: false,
   zoomSrc: null,
   pendingAnchor: null,
+  hoveredLink: null,
 
   toggleFocus() {
     set({ focusMode: !get().focusMode, settingsOpen: false });
@@ -37,5 +41,9 @@ export const useUiStore = create<UiStore>((set, get) => ({
 
   setPendingAnchor(value) {
     set({ pendingAnchor: value });
+  },
+
+  setHoveredLink(value) {
+    set({ hoveredLink: value });
   },
 }));

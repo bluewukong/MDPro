@@ -23,6 +23,22 @@ function decodeFragment(value: string): string {
   }
 }
 
+/** 把链接的原始 href 转换为状态栏展示的实际目标文本。 */
+function describeLink(href: string, docDir: string): string {
+  const raw = href.trim();
+  if (!raw) return "";
+  // 站内锚点直接显示。
+  if (raw.startsWith("#")) return raw;
+  // 远程 / mailto 等显示原文。
+  if (/^(https?|mailto):/i.test(raw)) return raw;
+  // 本地链接：解析为绝对路径，并保留锚点片段。
+  const hashIndex = raw.indexOf("#");
+  const pathPart = hashIndex === -1 ? raw : raw.slice(0, hashIndex);
+  const fragment = hashIndex === -1 ? "" : raw.slice(hashIndex);
+  const resolved = resolveAssetPath(docDir, pathPart);
+  return resolved ? resolved + fragment : raw;
+}
+
 async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -210,8 +226,31 @@ export function DocumentChunk({ html, docDir }: Props) {
       void useDocumentStore.getState().openFile(path);
     };
 
+    const onMouseOver = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href) return;
+      useUiStore.getState().setHoveredLink(describeLink(href, docDir));
+    };
+
+    const onMouseOut = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest("a");
+      if (!anchor) return;
+      // 仍在链接内部（子元素间移动）时不隐藏，避免闪烁。
+      const related = event.relatedTarget as Node | null;
+      if (related && anchor.contains(related)) return;
+      useUiStore.getState().setHoveredLink(null);
+    };
+
     root.addEventListener("click", onClick);
-    return () => root.removeEventListener("click", onClick);
+    root.addEventListener("mouseover", onMouseOver);
+    root.addEventListener("mouseout", onMouseOut);
+    return () => {
+      root.removeEventListener("click", onClick);
+      root.removeEventListener("mouseover", onMouseOver);
+      root.removeEventListener("mouseout", onMouseOut);
+    };
   }, [html, docDir]);
 
   return (

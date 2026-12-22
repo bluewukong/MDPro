@@ -38,6 +38,7 @@ export default function App() {
   const sidebarOpen = useSettingsStore((state) => state.settings.sidebarOpen);
   const focusMode = useUiStore((state) => state.focusMode);
   const zoomSrc = useUiStore((state) => state.zoomSrc);
+  const hoveredLink = useUiStore((state) => state.hoveredLink);
   const searchOpen = useSearchStore((state) => state.open);
 
   const [dragging, setDragging] = useState(false);
@@ -326,6 +327,12 @@ export default function App() {
       </div>
 
       {dragging && <div className="drop-overlay">松手打开文档</div>}
+
+      {doc && hoveredLink && (
+        <div className="link-status" role="status">
+          {hoveredLink}
+        </div>
+      )}
 
       {notice && (
         <div className="notice" role="status">
