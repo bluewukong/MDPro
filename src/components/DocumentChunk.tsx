@@ -223,7 +223,8 @@ export function DocumentChunk({ html, docDir }: Props) {
           .getState()
           .setPendingAnchor(decodeFragment(href.slice(hashIndex + 1)));
       }
-      void useDocumentStore.getState().openFile(path);
+      // 文档内本地链接在当前标签内打开，不新开标签（spec Assumptions）。
+      void useDocumentStore.getState().navigateInCurrentTab(path);
     };
 
     const onMouseOver = (event: MouseEvent) => {

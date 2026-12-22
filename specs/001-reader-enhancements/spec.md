@@ -4,7 +4,9 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: In Progress
+
+> 实现进度：**User Story 1（多文档标签页，P1）已实现并合入 `main`**；User Story 2（代码块行号/折叠）、User Story 3（图片缩放拖动）、User Story 4（macOS）待实现。
 
 **Input**: User description: "把 MDPro 当作可继续迭代的开源项目，补齐：数学公式、Mermaid、代码块增强（复制/行号/折叠）、图片体验（相对路径/缩放预览）、跨平台（macOS，不做 Linux）、多文档标签页；已完成的能力同步更新到 README。先写 spec，再选择实现。"
 

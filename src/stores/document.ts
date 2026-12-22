@@ -14,25 +14,48 @@ import { useUiStore } from "./ui";
 
 type Status = "idle" | "loading" | "ready" | "error";
 
+/** 一个已打开文档的运行时视图；多标签并存、互不干扰。 */
+export interface Tab {
+  id: string;
+  doc: DocumentPayload;
+  chunks: string[];
+  headings: Heading[];
+  frontMatter: Record<string, unknown> | null;
+  parsing: boolean;
+  sourceFallback: boolean;
+  pendingReload: boolean;
+  invalid: boolean;
+}
+
+interface OpenOptions {
+  forceEncoding?: string;
+  /** 后台打开：创建标签但不激活（如批量拖拽时的其余文件）。 */
+  background?: boolean;
+}
+
 interface DocumentState {
   status: Status;
+  tabs: Tab[];
+  activeTabId: string | null;
+  // —— 活动投影：恒等于活动标签的对应字段，供现有消费者零改动读取 ——
   doc: DocumentPayload | null;
   chunks: string[];
   headings: Heading[];
   frontMatter: Record<string, unknown> | null;
   parsing: boolean;
   sourceFallback: boolean;
+  pendingReload: boolean;
+  invalid: boolean;
   error: AppError | null;
   failedPath: string | null;
   notice: string | null;
   recent: RecentItem[];
-  /** autoReload 关闭时，外部变更后置为 true，展示“点击刷新”横幅。 */
-  pendingReload: boolean;
-  /** 文件被删除/移动后置为 true，保留只读快照。 */
-  invalid: boolean;
-  openFile: (path: string, options?: { forceEncoding?: string }) => Promise<void>;
+  openFile: (path: string, options?: OpenOptions) => Promise<void>;
   openViaDialog: () => Promise<void>;
   retryAsUtf8: () => Promise<void>;
+  navigateInCurrentTab: (path: string, options?: OpenOptions) => Promise<void>;
+  activateTab: (id: string) => void;
+  closeTab: (id: string) => void;
   closeDocument: () => void;
   dismissNotice: () => void;
   setNotice: (message: string | null) => void;
@@ -45,18 +68,75 @@ interface DocumentState {
   dismissPendingReload: () => void;
 }
 
+/** 活动投影字段集合。 */
+type Projection = Pick<
+  DocumentState,
+  | "doc"
+  | "chunks"
+  | "headings"
+  | "frontMatter"
+  | "parsing"
+  | "sourceFallback"
+  | "pendingReload"
+  | "invalid"
+>;
+
 let worker: Worker | null = null;
-let jobToken = 0;
+/** 单调递增：仅前台打开自增，用于保证「最后打开的标签获得激活」，
+ *  避免慢请求的结果抢先激活覆盖用户最新意图。后台打开不参与竞争。 */
+let openSeq = 0;
 
 function stopWorker() {
   worker?.terminate();
   worker = null;
 }
 
+/** 取活动标签的字段快照，用于刷新顶层投影。 */
+function projectionFor(
+  tabs: Tab[],
+  activeTabId: string | null,
+): Projection {
+  const active = tabs.find((t) => t.id === activeTabId) ?? null;
+  if (!active) {
+    return {
+      doc: null,
+      chunks: [],
+      headings: [],
+      frontMatter: null,
+      parsing: false,
+      sourceFallback: false,
+      pendingReload: false,
+      invalid: false,
+    };
+  }
+  return {
+    doc: active.doc,
+    chunks: active.chunks,
+    headings: active.headings,
+    frontMatter: active.frontMatter,
+    parsing: active.parsing,
+    sourceFallback: active.sourceFallback,
+    pendingReload: active.pendingReload,
+    invalid: active.invalid,
+  };
+}
+
 export const useDocumentStore = create<DocumentState>((set, get) => {
-  /** 只接受当前文档当前版本的消息，丢弃过期结果（TECH_DESIGN 6.2）。 */
-  function startParse(doc: DocumentPayload) {
-    stopWorker();
+  /** 更新活动标签并同步刷新投影（保证切走再切回后状态不丢）。 */
+  function updateActiveTab(updater: (tab: Tab) => Tab) {
+    set((state) => {
+      if (!state.activeTabId) return {};
+      const tabs = state.tabs.map((t) =>
+        t.id === state.activeTabId ? updater(t) : t,
+      );
+      return { tabs, ...projectionFor(tabs, state.activeTabId) };
+    });
+  }
+
+  /** 单 worker 按 docId + version 路由消息到对应标签；
+   *  仅当该标签是活动标签时刷新顶层投影（SC-001：切回瞬时呈现）。 */
+  function ensureWorker() {
+    if (worker) return;
     const current = new Worker(
       new URL("../renderer/markdown.worker.ts", import.meta.url),
       { type: "module" },
@@ -66,44 +146,68 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     current.onmessage = (event: MessageEvent<WorkerMessage>) => {
       const message = event.data;
       const state = get();
-      if (
-        !state.doc ||
-        message.docId !== state.doc.id ||
-        message.version !== state.doc.version
-      ) {
-        return;
-      }
+      const tab = state.tabs.find(
+        (t) => t.doc.id === message.docId && t.doc.version === message.version,
+      );
+      if (!tab) return;
+      const isActive = state.activeTabId === tab.id;
 
       switch (message.type) {
-        case "chunk":
-          set({ chunks: [...state.chunks, message.html] });
+        case "chunk": {
+          const tabs = state.tabs.map((t) =>
+            t.id === tab.id ? { ...t, chunks: [...t.chunks, message.html] } : t,
+          );
+          set({ tabs, ...(isActive ? projectionFor(tabs, tab.id) : {}) });
           break;
-        case "done":
+        }
+        case "done": {
+          const tabs = state.tabs.map((t) =>
+            t.id === tab.id
+              ? {
+                  ...t,
+                  headings: message.headings,
+                  frontMatter: message.frontMatter,
+                  parsing: false,
+                }
+              : t,
+          );
+          set({ tabs, ...(isActive ? projectionFor(tabs, tab.id) : {}) });
+          break;
+        }
+        case "error": {
+          const tabs = state.tabs.map((t) =>
+            t.id === tab.id
+              ? { ...t, parsing: false, sourceFallback: true }
+              : t,
+          );
           set({
-            headings: message.headings,
-            frontMatter: message.frontMatter,
-            parsing: false,
+            tabs,
+            ...(isActive ? projectionFor(tabs, tab.id) : {}),
+            notice: isActive
+              ? "部分内容无法渲染，已切换为源码视图"
+              : state.notice,
           });
           break;
-        case "error":
-          set({
-            parsing: false,
-            sourceFallback: true,
-            notice: "部分内容无法渲染，已切换为源码视图",
-          });
-          break;
+        }
       }
     };
 
     current.onerror = () => {
+      const state = get();
+      const tabs = state.tabs.map((t) =>
+        t.parsing ? { ...t, parsing: false, sourceFallback: true } : t,
+      );
       set({
-        parsing: false,
-        sourceFallback: true,
+        tabs,
+        ...(state.activeTabId ? projectionFor(tabs, state.activeTabId) : {}),
         notice: "渲染进程异常，已切换为源码视图",
       });
     };
+  }
 
-    current.postMessage({
+  function startParse(doc: DocumentPayload) {
+    ensureWorker();
+    worker?.postMessage({
       type: "parse",
       docId: doc.id,
       version: doc.version,
@@ -111,8 +215,39 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     });
   }
 
+  /** 新建一个标签并按需激活，然后启动解析。 */
+  function createTab(doc: DocumentPayload, activate: boolean) {
+    const tab: Tab = {
+      id: doc.id,
+      doc,
+      chunks: [],
+      headings: [],
+      frontMatter: null,
+      parsing: true,
+      sourceFallback: false,
+      pendingReload: false,
+      invalid: false,
+    };
+    set((state) => {
+      const tabs = [...state.tabs, tab];
+      const activeTabId = activate ? tab.id : state.activeTabId;
+      return {
+        tabs,
+        activeTabId,
+        status: "ready",
+        error: null,
+        failedPath: null,
+        recent: mergeRecent(state.recent, doc),
+        ...projectionFor(tabs, activeTabId),
+      };
+    });
+    startParse(doc);
+  }
+
   return {
     status: "idle",
+    tabs: [],
+    activeTabId: null,
     doc: null,
     chunks: [],
     headings: [],
@@ -127,47 +262,53 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     invalid: false,
 
     async openFile(path, options) {
-      const token = ++jobToken;
+      const background = options?.background === true;
+
+      // 复用：同路径已打开则直接切过去（FR-005），不产生重复标签。
+      const existing = get().tabs.find(
+        (t) => t.doc.path.toLowerCase() === path.toLowerCase(),
+      );
+      if (existing) {
+        if (!background) get().activateTab(existing.id);
+        return;
+      }
+
       const previous = get().doc;
-      // 切换文档前先落盘当前阅读位置（PRD FR-06）。
-      if (previous) await flushPosition();
-      // 保留当前文档继续可读，只提示新文件加载失败（PRD FR-01）。
-      set({ status: previous ? "ready" : "loading", error: null, failedPath: null });
+      // 切换前先落盘当前活动标签的阅读位置；后台打开不打扰当前视图。
+      if (previous && !background) await flushPosition();
+      if (!background) {
+        set({
+          status: previous ? "ready" : "loading",
+          error: null,
+          failedPath: null,
+        });
+      }
+
+      const seq = background ? 0 : ++openSeq;
 
       let doc: DocumentPayload;
       try {
         doc = await openDocument(path, options?.forceEncoding);
       } catch (error) {
         const appError = toAppError(error);
-        if (token !== jobToken) return;
-        // 打开失败时丢弃链接跳转携带的锚点，避免影响下次打开的位置逻辑。
+        // 丢弃链接跳转携带的锚点，避免影响下次打开的位置逻辑。
         useUiStore.getState().setPendingAnchor(null);
-        if (previous) {
-          set({ status: "ready", notice: appError.message });
-        } else {
+        const state = get();
+        if (state.tabs.length > 0) {
+          // 已有标签可读：仅提示，保留当前视图（FR-001）。
+          set({ notice: appError.message });
+        } else if (seq === openSeq) {
+          // 没有任何标签时，以最新一次打开的失败为准展示错误页。
           set({ status: "error", error: appError, failedPath: path });
         }
         return;
       }
 
-      if (token !== jobToken) return;
-
-      resetTracking();
-      set({
-        status: "ready",
-        doc,
-        chunks: [],
-        headings: [],
-        frontMatter: null,
-        parsing: true,
-        sourceFallback: false,
-        error: null,
-        failedPath: null,
-        invalid: false,
-        pendingReload: false,
-        recent: mergeRecent(get().recent, doc),
-      });
-      startParse(doc);
+      // 慢请求结果到达时若已有更新的前台打开发生，则作为后台标签加入，
+      // 不抢激活权，保证「最后打开的标签在前」。
+      const activate = !background && seq === openSeq;
+      if (activate) resetTracking();
+      createTab(doc, activate);
     },
 
     async openViaDialog() {
@@ -182,27 +323,110 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     async retryAsUtf8() {
       const path = get().failedPath ?? get().doc?.path;
       if (!path) return;
-      await get().openFile(path, { forceEncoding: "utf-8" });
+      await get().navigateInCurrentTab(path, { forceEncoding: "utf-8" });
+    },
+
+    /** 在当前活动标签内打开另一份文档（文档内本地链接 / 重新打开 / 重试编码）。 */
+    async navigateInCurrentTab(path, options) {
+      const state = get();
+      const activeId = state.activeTabId;
+      // 没有活动标签时退化为新开标签。
+      if (!activeId) return get().openFile(path, options);
+
+      const seq = ++openSeq;
+      await flushPosition();
+      set({ status: "ready", error: null, failedPath: null });
+
+      let doc: DocumentPayload;
+      try {
+        doc = await openDocument(path, options?.forceEncoding);
+      } catch (error) {
+        const appError = toAppError(error);
+        useUiStore.getState().setPendingAnchor(null);
+        // 导航失败：留在当前标签，仅提示。
+        set({ notice: appError.message });
+        return;
+      }
+
+      if (seq !== openSeq) return; // 被更新的打开覆盖，丢弃本次结果
+      resetTracking();
+      set((state) => {
+        const tabs = state.tabs.map((t) =>
+          t.id === activeId
+            ? {
+                ...t,
+                id: doc.id,
+                doc,
+                chunks: [],
+                headings: [],
+                frontMatter: null,
+                parsing: true,
+                sourceFallback: false,
+                pendingReload: false,
+                invalid: false,
+              }
+            : t,
+        );
+        return {
+          tabs,
+          activeTabId: doc.id,
+          status: "ready",
+          error: null,
+          failedPath: null,
+          recent: mergeRecent(state.recent, doc),
+          ...projectionFor(tabs, doc.id),
+        };
+      });
+      startParse(doc);
+    },
+
+    activateTab(id) {
+      const state = get();
+      if (state.activeTabId === id) return;
+      const tab = state.tabs.find((t) => t.id === id);
+      if (!tab) return;
+      // flushPosition 同步快照 current，随后 resetTracking 清槽，互不影响。
+      void flushPosition();
+      resetTracking();
+      set((state) => ({
+        activeTabId: id,
+        ...projectionFor(state.tabs, id),
+      }));
+    },
+
+    closeTab(id) {
+      const state = get();
+      const idx = state.tabs.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      void flushPosition();
+      resetTracking();
+
+      const tabs = state.tabs.filter((t) => t.id !== id);
+      let activeTabId = state.activeTabId;
+      if (state.activeTabId === id) {
+        // 优先激活右侧相邻，其次左侧；无剩余则回到起始页。
+        const neighbor = tabs[idx] ?? tabs[idx - 1] ?? null;
+        activeTabId = neighbor?.id ?? null;
+      }
+
+      if (tabs.length === 0) {
+        stopWorker();
+        set({
+          status: "idle",
+          tabs: [],
+          activeTabId: null,
+          ...projectionFor([], null),
+          error: null,
+          failedPath: null,
+        });
+        return;
+      }
+      set({ tabs, activeTabId, ...projectionFor(tabs, activeTabId) });
     },
 
     closeDocument() {
-      jobToken += 1;
-      void flushPosition();
-      resetTracking();
-      stopWorker();
-      set({
-        status: "idle",
-        doc: null,
-        chunks: [],
-        headings: [],
-        frontMatter: null,
-        parsing: false,
-        sourceFallback: false,
-        error: null,
-        failedPath: null,
-        invalid: false,
-        pendingReload: false,
-      });
+      const id = get().activeTabId;
+      if (id) get().closeTab(id);
     },
 
     dismissNotice() {
@@ -231,14 +455,15 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       if (autoReload) {
         await get().applyReload("external");
       } else {
-        set({ pendingReload: true });
+        updateActiveTab((t) => ({ ...t, pendingReload: true }));
       }
     },
 
-    /** 重读当前文档并重新解析；不重置最近记录，保留阅读位置（PRD FR-07）。 */
+    /** 重读当前活动标签文档并重新解析；保留最近记录与阅读位置（PRD FR-07）。 */
     async applyReload(reason) {
+      const activeId = get().activeTabId;
       const current = get().doc;
-      if (!current) return;
+      if (!current || !activeId) return;
       // 刷新前落盘当前位置；Reader 的恢复 effect 会从 positions 读取最新值。
       await flushPosition();
 
@@ -246,37 +471,53 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       try {
         payload = await reloadDocument(current.id, reason);
       } catch (error) {
-        set({ notice: toAppError(error).message, pendingReload: false });
+        updateActiveTab((t) => ({ ...t, pendingReload: false }));
+        set({ notice: toAppError(error).message });
         return;
       }
 
-      set({
-        doc: payload,
-        chunks: [],
-        headings: [],
-        frontMatter: null,
-        parsing: true,
-        sourceFallback: false,
-        error: null,
-        failedPath: null,
-        invalid: false,
-        pendingReload: false,
-        notice: reason === "manual" ? "文档已刷新" : "文档已更新",
+      resetTracking();
+      set((state) => {
+        const tabs = state.tabs.map((t) =>
+          t.id === activeId
+            ? {
+                ...t,
+                id: payload.id,
+                doc: payload,
+                chunks: [],
+                headings: [],
+                frontMatter: null,
+                parsing: true,
+                sourceFallback: false,
+                pendingReload: false,
+                invalid: false,
+              }
+            : t,
+        );
+        return {
+          tabs,
+          activeTabId: payload.id,
+          status: "ready",
+          error: null,
+          failedPath: null,
+          ...projectionFor(tabs, payload.id),
+          notice: reason === "manual" ? "文档已刷新" : "文档已更新",
+        };
       });
       startParse(payload);
     },
 
     markInvalid() {
-      set({ invalid: true, pendingReload: false });
+      updateActiveTab((t) => ({ ...t, invalid: true, pendingReload: false }));
     },
 
     async reopenDocument() {
       const current = get().doc;
-      if (current) await get().openFile(current.path);
+      if (current) await get().navigateInCurrentTab(current.path);
     },
 
     dismissPendingReload() {
-      set({ pendingReload: false });
+      updateActiveTab((t) => ({ ...t, pendingReload: false }));
     },
   };
 });

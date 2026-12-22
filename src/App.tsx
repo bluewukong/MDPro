@@ -8,6 +8,7 @@ import { Reader } from "./components/Reader";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
 import { StartPage } from "./components/StartPage";
+import { TabBar } from "./components/TabBar";
 import { Toolbar } from "./components/Toolbar";
 import { getBootstrapState } from "./lib/bridge";
 import { printDocument } from "./reader/print";
@@ -34,6 +35,8 @@ export default function App() {
   );
   const reopenDocument = useDocumentStore((state) => state.reopenDocument);
   const closeDocument = useDocumentStore((state) => state.closeDocument);
+  const tabs = useDocumentStore((state) => state.tabs);
+  const activeTabId = useDocumentStore((state) => state.activeTabId);
 
   const sidebarOpen = useSettingsStore((state) => state.settings.sidebarOpen);
   const focusMode = useUiStore((state) => state.focusMode);
@@ -104,11 +107,16 @@ export default function App() {
           setDragging(false);
         } else if (payload.type === "drop") {
           setDragging(false);
-          const [first, ...rest] = payload.paths;
-          if (first) void openFile(first);
-          if (rest.length > 0) {
-            useDocumentStore.setState({
-              notice: `一次只能打开一个文档，已忽略其余 ${rest.length} 个文件`,
+          // 多文件拖拽：首个激活，其余作为后台标签打开（FR-001）。
+          const mdPaths = payload.paths.filter((p) =>
+            /\.(md|markdown|mdown|mkd|mkdn)$/i.test(p),
+          );
+          if (mdPaths.length === 0) return;
+          const [first, ...rest] = mdPaths;
+          void openFile(first);
+          for (const path of rest) {
+            void useDocumentStore.getState().openFile(path, {
+              background: true,
             });
           }
         }
@@ -254,6 +262,11 @@ export default function App() {
       .catch(() => undefined);
   }, [doc?.name]);
 
+  // 切换标签时清空搜索，避免 A 的命中/高亮串到 B（FR-002 边界）。
+  useEffect(() => {
+    useSearchStore.getState().closeSearch();
+  }, [activeTabId]);
+
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(dismissNotice, 3000);
@@ -262,6 +275,7 @@ export default function App() {
 
   return (
     <div className={`app${focusMode ? " app--focus" : ""}`}>
+      {tabs.length > 0 && !focusMode && <TabBar />}
       {status !== "idle" && !focusMode && <Toolbar />}
 
       {searchOpen && doc && <SearchBar />}

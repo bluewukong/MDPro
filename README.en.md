@@ -26,6 +26,7 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Tunable typography** — font size 14–22 px, three line heights, three content widths, plus monospace and serif font options
 - **Four themes** — system / light / dark / sepia, each hand-tuned with its own color variables
 - **Linked outline** — the sidebar table of contents highlights the current section as you scroll, and supports collapsing and jump-to-heading
+- **Multi-document tabs** — open several documents in one window; switching tabs is instant (no re-parse) and each tab keeps its own reading position and outline. Reopening the same path reuses the existing tab, local `.md` links navigate within the current tab, and dropping multiple files opens them all at once
 - **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
 - **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
 - **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
@@ -151,7 +152,6 @@ Delete that folder to restore defaults.
 
 - Read-only by design; there is no editing capability
 - A Windows installer ships today; a macOS build is in progress (Linux is out of scope for now)
-- Multi-document tabs are in progress; the current build is single window, single document
 - The installer is not code-signed
 
 ## Documentation
