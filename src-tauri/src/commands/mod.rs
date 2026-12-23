@@ -229,10 +229,6 @@ pub fn list_directory(dir: String) -> Result<Vec<DirEntryInfo>, AppError> {
     {
         let Ok(item) = item else { continue };
         let name = item.file_name().to_string_lossy().into_owned();
-        // 跳过隐藏项，避免把 .git / .obsidian 之类塞进阅读列表。
-        if name.starts_with('.') {
-            continue;
-        }
         let Ok(file_type) = item.file_type() else { continue };
         let is_dir = file_type.is_dir();
         let is_viewable = file_type.is_file() && has_viewable_ext(&name);
