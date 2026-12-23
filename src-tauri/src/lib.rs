@@ -12,13 +12,10 @@ use tauri::{Emitter, Manager};
 /// 启动参数中携带的文档路径（双击文件关联、命令行打开）。
 pub struct StartupPath(pub Option<String>);
 
-/// 从参数列表中挑出第一个存在的 Markdown 文件。
+/// 从参数列表中挑出第一个存在且可阅读的文档。
 fn find_document_arg<I: IntoIterator<Item = String>>(args: I) -> Option<String> {
-    const EXTS: [&str; 5] = ["md", "markdown", "mdown", "mkd", "mkdn"];
     args.into_iter().find(|arg| {
-        let lower = arg.to_ascii_lowercase();
-        EXTS.iter().any(|ext| lower.ends_with(&format!(".{ext}")))
-            && Path::new(arg).is_file()
+        fs::has_viewable_ext(arg) && Path::new(arg).is_file()
     })
 }
 

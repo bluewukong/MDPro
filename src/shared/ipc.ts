@@ -72,7 +72,7 @@ export interface DirEntryInfo {
   name: string;
   path: string;
   isDir: boolean;
-  isMarkdown: boolean;
+  isViewable: boolean;
 }
 
 export const ERROR_TEXT: Record<string, string> = {

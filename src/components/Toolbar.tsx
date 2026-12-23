@@ -17,6 +17,7 @@ import { useSearchStore } from "../stores/search";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
 import { SettingsPanel } from "./SettingsPanel";
+import { TabBar } from "./TabBar";
 
 const THEME_ORDER: ThemeMode[] = ["system", "light", "dark", "sepia"];
 
@@ -29,6 +30,7 @@ const THEME_META: Record<ThemeMode, { label: string; icon: typeof Sun }> = {
 
 export function Toolbar() {
   const doc = useDocumentStore((state) => state.doc);
+  const tabs = useDocumentStore((state) => state.tabs);
   const parsing = useDocumentStore((state) => state.parsing);
   const openViaDialog = useDocumentStore((state) => state.openViaDialog);
 
@@ -50,11 +52,17 @@ export function Toolbar() {
 
   return (
     <header className="toolbar">
-      <div className="toolbar__doc">
-        <FileText size={16} className="toolbar__icon" aria-hidden />
-        <span className="toolbar__name" title={doc?.path}>
-          {doc?.name ?? "MDPro"}
-        </span>
+      <div className="toolbar__lead">
+        {tabs.length > 0 ? (
+          <TabBar />
+        ) : (
+          <div className="toolbar__doc">
+            <FileText size={16} className="toolbar__icon" aria-hidden />
+            <span className="toolbar__name" title={doc?.path}>
+              {doc?.name ?? "MDPro"}
+            </span>
+          </div>
+        )}
         {parsing && <span className="toolbar__status">正在渲染…</span>}
       </div>
 

@@ -9,6 +9,8 @@ export interface ParseRequest {
   docId: string;
   version: number;
   markdown: string;
+  /** 文件名（含扩展名），用于区分 Markdown 与 JSON 等结构化文本。 */
+  fileName: string;
 }
 
 export interface ChunkMessage {
@@ -25,6 +27,8 @@ export interface DoneMessage {
   version: number;
   headings: Heading[];
   frontMatter: Record<string, unknown> | null;
+  /** 非致命提示（如 JSON 解析失败回退原文），由主线程展示。 */
+  notice?: string;
 }
 
 export interface ParseErrorMessage {

@@ -4,11 +4,13 @@ import footnote from "markdown-it-footnote";
 import taskLists from "markdown-it-task-lists";
 import texmath from "markdown-it-texmath";
 import { parse as parseYaml } from "yaml";
+import { detectStructuredFormat, extensionOf } from "../shared/formats";
 import type {
   Heading,
   ParseRequest,
   WorkerMessage,
 } from "../shared/worker-protocol";
+import { formatStructured, highlightStructured } from "./structured";
 
 const md = new MarkdownIt({
   html: false, // 原始 HTML 默认按纯文本显示（PRD 7.3）
@@ -62,10 +64,23 @@ self.onmessage = (event: MessageEvent<ParseRequest>) => {
   void parseDocument(request);
 };
 
-async function parseDocument({ docId, version, markdown }: ParseRequest) {
+async function parseDocument({ docId, version, markdown, fileName }: ParseRequest) {
   const post = (message: WorkerMessage) => self.postMessage(message);
 
   try {
+    const format = detectStructuredFormat(fileName);
+    if (format) {
+      await parseStructured({
+        docId,
+        version,
+        source: markdown,
+        format,
+        fileName,
+        post,
+      });
+      return;
+    }
+
     const { body, meta } = extractFrontMatter(normalizeNewlines(markdown));
     const tokens = md.parse(body, {});
     const headings = annotateHeadings(tokens);
@@ -92,6 +107,74 @@ async function parseDocument({ docId, version, markdown }: ParseRequest) {
 
 function normalizeNewlines(source: string): string {
   return source.replace(/\r\n?/g, "\n");
+}
+
+/**
+ * 结构化文本（JSON / YAML / XML / TOML / INI 等）：格式化着色后输出为代码块 HTML，
+ * 复用主线程现有的行号、折叠、复制与搜索能力。
+ */
+async function parseStructured({
+  docId,
+  version,
+  source,
+  format,
+  fileName,
+  post,
+}: {
+  docId: string;
+  version: number;
+  source: string;
+  format: NonNullable<ReturnType<typeof detectStructuredFormat>>;
+  fileName: string;
+  post: (message: WorkerMessage) => void;
+}) {
+  const { text, language, notice } = formatStructured(source, format);
+  // XML / INI 这类一个着色器覆盖多个后缀的格式，代码块标签沿用真实后缀。
+  const label = language === "xml" || language === "ini" ? extensionOf(fileName) || language : language;
+  const lines = highlightStructured(text, format).split("\n");
+  // 去掉末尾空行，避免代码块多出一行。
+  if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+
+  const totalLines = lines.length;
+  const chunks = splitStructuredLines(lines);
+  let startLine = 1;
+
+  for (let index = 0; index < chunks.length; index += 1) {
+    const chunk = chunks[index];
+    const html =
+      `<pre class="structured-pre" data-line-start="${startLine}" ` +
+      `data-total-lines="${totalLines}"><code class="language-${label}">` +
+      `${chunk.html}</code></pre>`;
+    post({ type: "chunk", docId, version, index, html });
+    startLine += chunk.lineCount;
+    // 让出事件循环，保证首块尽快送达主线程。
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  post({ type: "done", docId, version, headings: [], frontMatter: null, notice });
+}
+
+/** 按行切块，切分点落在行边界上，不会破坏已着色 HTML 的标签结构。 */
+function splitStructuredLines(
+  lines: string[],
+): Array<{ html: string; lineCount: number }> {
+  const chunks: Array<{ html: string; lineCount: number }> = [];
+  let current: string[] = [];
+  let length = 0;
+
+  for (const line of lines) {
+    if (current.length > 0 && length + line.length + 1 > CHUNK_CHAR_LIMIT) {
+      chunks.push({ html: current.join("\n"), lineCount: current.length });
+      current = [];
+      length = 0;
+    }
+    current.push(line);
+    length += line.length + 1;
+  }
+  if (current.length > 0) {
+    chunks.push({ html: current.join("\n"), lineCount: current.length });
+  }
+  return chunks;
 }
 
 function extractFrontMatter(source: string): {

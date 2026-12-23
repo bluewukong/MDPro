@@ -8,6 +8,15 @@ import type {
   RecentItem,
   Settings,
 } from "../shared/ipc";
+import {
+  INI_EXTS,
+  JSON_EXTS,
+  MARKDOWN_EXTS,
+  TOML_EXTS,
+  VIEWABLE_EXTS,
+  XML_EXTS,
+  YAML_EXTS,
+} from "../shared/formats";
 
 export async function openDocument(
   path: string,
@@ -25,8 +34,28 @@ export async function pickMarkdownFile(): Promise<string | null> {
     directory: false,
     filters: [
       {
+        name: "所有支持的文档",
+        extensions: [...VIEWABLE_EXTS],
+      },
+      {
         name: "Markdown",
-        extensions: ["md", "markdown", "mdown", "mkd", "mkdn"],
+        extensions: [...MARKDOWN_EXTS],
+      },
+      {
+        name: "JSON",
+        extensions: [...JSON_EXTS],
+      },
+      {
+        name: "YAML",
+        extensions: [...YAML_EXTS],
+      },
+      {
+        name: "XML",
+        extensions: [...XML_EXTS],
+      },
+      {
+        name: "配置 (TOML / INI)",
+        extensions: [...TOML_EXTS, ...INI_EXTS],
       },
     ],
   });

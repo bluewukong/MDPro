@@ -22,9 +22,9 @@ export function StartPage() {
         <span>打开文件</span>
       </button>
 
-      <p className="state-page__hint">或将 .md 文件拖入窗口</p>
+      <p className="state-page__hint">或将文档拖入窗口</p>
       <p className="state-page__meta">
-        支持 .md · .markdown · .mdown · .mkd · .mkdn
+        支持 Markdown · JSON · YAML · XML · TOML · INI / conf
       </p>
 
       <RecentList />

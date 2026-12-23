@@ -9,10 +9,10 @@ import { Reader } from "./components/Reader";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
 import { StartPage } from "./components/StartPage";
-import { TabBar } from "./components/TabBar";
 import { Toolbar } from "./components/Toolbar";
 import { getBootstrapState } from "./lib/bridge";
 import { printDocument } from "./reader/print";
+import { isViewablePath } from "./shared/formats";
 import { flushPosition, loadPositions } from "./reader/position";
 import { useDocumentWatcher } from "./reader/watcher";
 import { useDocumentStore } from "./stores/document";
@@ -36,7 +36,6 @@ export default function App() {
   );
   const reopenDocument = useDocumentStore((state) => state.reopenDocument);
   const closeDocument = useDocumentStore((state) => state.closeDocument);
-  const tabs = useDocumentStore((state) => state.tabs);
   const activeTabId = useDocumentStore((state) => state.activeTabId);
 
   const sidebarOpen = useSettingsStore((state) => state.settings.sidebarOpen);
@@ -109,11 +108,9 @@ export default function App() {
         } else if (payload.type === "drop") {
           setDragging(false);
           // 多文件拖拽：首个激活，其余作为后台标签打开（FR-001）。
-          const mdPaths = payload.paths.filter((p) =>
-            /\.(md|markdown|mdown|mkd|mkdn)$/i.test(p),
-          );
-          if (mdPaths.length === 0) return;
-          const [first, ...rest] = mdPaths;
+          const viewablePaths = payload.paths.filter((p) => isViewablePath(p));
+          if (viewablePaths.length === 0) return;
+          const [first, ...rest] = viewablePaths;
           void openFile(first);
           for (const path of rest) {
             void useDocumentStore.getState().openFile(path, {
@@ -278,7 +275,6 @@ export default function App() {
 
   return (
     <div className={`app${focusMode ? " app--focus" : ""}`}>
-      {tabs.length > 0 && !focusMode && <TabBar />}
       {status !== "idle" && !focusMode && <Toolbar />}
 
       {searchOpen && doc && <SearchBar />}

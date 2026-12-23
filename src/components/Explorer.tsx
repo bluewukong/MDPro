@@ -215,7 +215,7 @@ export function Explorer({ dir, currentPath }: ExplorerProps) {
       ) : loading ? (
         <p className="sidebar__empty">正在读取文件夹…</p>
       ) : entries.length === 0 ? (
-        <p className="sidebar__empty">此文件夹没有 Markdown 文件</p>
+        <p className="sidebar__empty">此文件夹没有可阅读的文件</p>
       ) : (
         <ul className="explorer__list">
           {entries.map((entry) =>

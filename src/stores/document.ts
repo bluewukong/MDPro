@@ -171,7 +171,11 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
                 }
               : t,
           );
-          set({ tabs, ...(isActive ? projectionFor(tabs, tab.id) : {}) });
+          set({
+            tabs,
+            ...(isActive ? projectionFor(tabs, tab.id) : {}),
+            ...(isActive && message.notice ? { notice: message.notice } : {}),
+          });
           break;
         }
         case "error": {
@@ -212,6 +216,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       docId: doc.id,
       version: doc.version,
       markdown: doc.content,
+      fileName: doc.name,
     });
   }
 

@@ -30,6 +30,13 @@
   --search-hl-fg: var(--text);
   --search-current-bg: rgba(255, 138, 0, 0.9);
   --search-current-fg: #ffffff;
+  --tok-key: #0550ae;
+  --tok-string: #0f766e;
+  --tok-number: #b45309;
+  --tok-literal: #8250df;
+  --tok-tag: #c2255c;
+  --tok-punct: #6b7280;
+  --tok-comment: #8a919c;
 }
 
 :root[data-theme="dark"] {
@@ -57,6 +64,13 @@
   --search-hl-fg: var(--text);
   --search-current-bg: rgba(255, 152, 0, 0.85);
   --search-current-fg: #10131a;
+  --tok-key: #7aa2f7;
+  --tok-string: #9ece6a;
+  --tok-number: #ff9e64;
+  --tok-literal: #bb9af7;
+  --tok-tag: #f7768e;
+  --tok-punct: #a2a9b2;
+  --tok-comment: #6b7280;
 }
 
 :root[data-theme="sepia"] {
@@ -84,6 +98,13 @@
   --search-hl-fg: var(--text);
   --search-current-bg: rgba(180, 90, 30, 0.9);
   --search-current-fg: #fffaf2;
+  --tok-key: #1f5f8b;
+  --tok-string: #5a7a2e;
+  --tok-number: #b2531d;
+  --tok-literal: #8a3d7a;
+  --tok-tag: #9c3b3b;
+  --tok-punct: #6f6353;
+  --tok-comment: #97836a;
 }
 
 * {
@@ -137,6 +158,15 @@ body {
   user-select: none;
 }
 
+.toolbar__lead {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .toolbar__doc {
   display: flex;
   align-items: center;
@@ -159,6 +189,7 @@ body {
 
 .toolbar__status {
   flex: 0 0 auto;
+  align-self: center;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -176,55 +207,56 @@ body {
   background: var(--border);
 }
 
-/* ---------- 标签栏 ---------- */
+/* ---------- 工具栏内嵌标签 ---------- */
 
-.tab-bar {
-  position: relative;
-  z-index: 14;
-  flex: 0 0 auto;
+.toolbar-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: stretch;
   gap: 2px;
-  height: 36px;
-  padding: 0 6px;
-  background: var(--bg-sidebar);
-  border-bottom: 1px solid var(--border);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   user-select: none;
 }
 
-.tab-bar__item {
+.toolbar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.toolbar-tabs__item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex: 0 0 auto;
   max-width: 200px;
-  padding: 0 6px 0 10px;
+  padding: 0 5px 0 9px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease;
 }
 
-.tab-bar__item:hover {
+.toolbar-tabs__item:hover {
   color: var(--text);
   background: var(--bg-hover);
 }
 
-.tab-bar__item.is-active {
+.toolbar-tabs__item.is-active {
   color: var(--text);
-  background: var(--bg);
+  font-weight: 500;
   border-bottom-color: var(--accent);
 }
 
-.tab-bar__name {
+.toolbar-tabs__name {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.tab-bar__dot {
+.toolbar-tabs__dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -232,7 +264,7 @@ body {
   flex: 0 0 auto;
 }
 
-.tab-bar__close {
+.toolbar-tabs__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -248,7 +280,7 @@ body {
   flex: 0 0 auto;
 }
 
-.tab-bar__close:hover {
+.toolbar-tabs__close:hover {
   background: var(--bg-active);
   color: var(--text);
 }
@@ -1155,6 +1187,37 @@ body {
   border-radius: 0;
   overflow: visible;
   flex: 1 0 auto;
+}
+
+/* ---------- 结构化文本语法着色 ---------- */
+
+.tok-key {
+  color: var(--tok-key);
+}
+
+.tok-string {
+  color: var(--tok-string);
+}
+
+.tok-number {
+  color: var(--tok-number);
+}
+
+.tok-literal {
+  color: var(--tok-literal);
+}
+
+.tok-tag {
+  color: var(--tok-tag);
+}
+
+.tok-punct {
+  color: var(--tok-punct);
+}
+
+.tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
 }
 
 /* ---------- Mermaid 图表 ---------- */

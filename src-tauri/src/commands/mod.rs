@@ -1,5 +1,5 @@
 use crate::error::AppError;
-use crate::fs::{read_document, validate_path, DocumentPayload};
+use crate::fs::{has_viewable_ext, read_document, validate_path, DocumentPayload};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
@@ -209,17 +209,10 @@ pub struct DirEntryInfo {
     name: String,
     path: String,
     is_dir: bool,
-    is_markdown: bool,
+    is_viewable: bool,
 }
 
-fn is_markdown_name(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    [".md", ".markdown", ".mdown", ".mkd", ".mkdn"]
-        .iter()
-        .any(|ext| lower.ends_with(ext))
-}
-
-/// 列出目录下可阅读的条目（子目录 + Markdown 文件），供侧栏资源管理器使用。
+/// 列出目录下可阅读的条目（子目录 + Markdown / JSON 文件），供侧栏资源管理器使用。
 #[tauri::command]
 pub fn list_directory(dir: String) -> Result<Vec<DirEntryInfo>, AppError> {
     let canonical = Path::new(&dir)
@@ -242,15 +235,15 @@ pub fn list_directory(dir: String) -> Result<Vec<DirEntryInfo>, AppError> {
         }
         let Ok(file_type) = item.file_type() else { continue };
         let is_dir = file_type.is_dir();
-        let is_markdown = file_type.is_file() && is_markdown_name(&name);
-        if !is_dir && !is_markdown {
+        let is_viewable = file_type.is_file() && has_viewable_ext(&name);
+        if !is_dir && !is_viewable {
             continue;
         }
         entries.push(DirEntryInfo {
             name,
             path: item.path().to_string_lossy().into_owned(),
             is_dir,
-            is_markdown,
+            is_viewable,
         });
     }
 

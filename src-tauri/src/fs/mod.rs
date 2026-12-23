@@ -2,7 +2,7 @@ mod decode;
 mod path;
 
 pub use decode::read_document;
-pub use path::validate_path;
+pub use path::{has_viewable_ext, validate_path};
 
 use serde::Serialize;
 

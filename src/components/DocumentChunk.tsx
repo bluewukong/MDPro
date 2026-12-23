@@ -3,6 +3,7 @@ import { convertFileSrc, openExternal } from "../lib/bridge";
 import { hasMathBlocks, renderMathBlocks } from "../renderer/katex";
 import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
+import { isViewablePath } from "../shared/formats";
 import { useDocumentStore } from "../stores/document";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
@@ -11,9 +12,6 @@ interface Props {
   html: string;
   docDir: string;
 }
-
-/** 应用内可直接打开的 Markdown 扩展名，与文件选择器保持一致。 */
-const MARKDOWN_EXT = /\.(md|markdown|mdown|mkd|mkdn)$/i;
 
 function decodeFragment(value: string): string {
   try {
@@ -136,6 +134,12 @@ export function DocumentChunk({ html, docDir }: Props) {
       const lines = source.replace(/\n$/, "").split("\n");
       const lineCount = lines.length;
 
+      // 结构化文本分块时携带起始行号与总行数，保证跨块行号连续。
+      const startAttr = Number.parseInt(pre.dataset.lineStart ?? "", 10);
+      const startLine = Number.isFinite(startAttr) && startAttr > 0 ? startAttr : 1;
+      const totalAttr = Number.parseInt(pre.dataset.totalLines ?? "", 10);
+      const totalLines = Number.isFinite(totalAttr) && totalAttr > 0 ? totalAttr : lineCount;
+
       const wrapper = document.createElement("div");
       wrapper.className = "code-block";
 
@@ -155,7 +159,7 @@ export function DocumentChunk({ html, docDir }: Props) {
 
       const hint = document.createElement("span");
       hint.className = "code-block__hint";
-      hint.textContent = `已折叠 · ${lineCount} 行`;
+      hint.textContent = `已折叠 · ${totalLines} 行`;
 
       const copy = document.createElement("button");
       copy.type = "button";
@@ -170,7 +174,7 @@ export function DocumentChunk({ html, docDir }: Props) {
       const gutter = document.createElement("div");
       gutter.className = "code-gutter";
       gutter.setAttribute("aria-hidden", "true");
-      gutter.textContent = lines.map((_, i) => String(i + 1)).join("\n");
+      gutter.textContent = lines.map((_, i) => String(startLine + i)).join("\n");
 
       pre.replaceWith(wrapper);
       body.append(gutter, pre);
@@ -258,7 +262,7 @@ export function DocumentChunk({ html, docDir }: Props) {
         return;
       }
 
-      // 其余按本地链接处理：解析为绝对路径，仅允许打开 Markdown 文件。
+      // 其余按本地链接处理：解析为绝对路径，仅允许打开可阅读的文档。
       const hashIndex = href.indexOf("#");
       const path = resolveAssetPath(
         docDir,
@@ -269,8 +273,8 @@ export function DocumentChunk({ html, docDir }: Props) {
         return;
       }
 
-      if (!MARKDOWN_EXT.test(path)) {
-        useDocumentStore.getState().setNotice("仅支持打开 Markdown 文件链接");
+      if (!isViewablePath(path)) {
+        useDocumentStore.getState().setNotice("仅支持打开 Markdown、JSON、YAML、XML 等文档链接");
         return;
       }
 
