@@ -9,6 +9,7 @@ import type {
   WidthMode,
 } from "../shared/ipc";
 import { getLatestRelease, openExternal } from "../lib/bridge";
+import { useDocumentStore } from "../stores/document";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
 
@@ -239,6 +240,30 @@ export function SettingsPanel() {
           role="switch"
           aria-checked={settings.loadRemoteImages}
           aria-label="加载远程图片"
+        >
+          <span className="switch__knob" />
+        </button>
+      </div>
+
+      <div className="settings__row">
+        <div className="settings__label-wrap">
+          <span className="settings__label">渲染原始 HTML</span>
+          <span className="settings__hint">
+            {settings.renderHtml
+              ? "已开启：文档中的 HTML 标签会按排版渲染；脚本、iframe、表单与事件处理器仍会被拦截"
+              : "关闭时原始 HTML 按纯文本显示，表格内的 <br> 等标签会原样露出"}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`switch${settings.renderHtml ? " is-on" : ""}`}
+          onClick={() => {
+            patch({ renderHtml: !settings.renderHtml });
+            useDocumentStore.getState().reparseTabs();
+          }}
+          role="switch"
+          aria-checked={settings.renderHtml}
+          aria-label="渲染原始 HTML"
         >
           <span className="switch__knob" />
         </button>

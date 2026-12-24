@@ -1028,6 +1028,37 @@ body {
   font-weight: 600;
 }
 
+/* 原始 HTML 渲染（开启“渲染原始 HTML”后可用）的排版标签样式 */
+.markdown-body td p {
+  margin: 0;
+}
+
+.markdown-body kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.markdown-body mark {
+  padding: 0 0.15em;
+  border-radius: 2px;
+  background: var(--accent-soft);
+  color: inherit;
+}
+
+.markdown-body details {
+  margin: 0 0 1em;
+}
+
+.markdown-body summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
 .markdown-body img {
   max-width: 100%;
   height: auto;

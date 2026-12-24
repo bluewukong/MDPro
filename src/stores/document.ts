@@ -66,6 +66,8 @@ interface DocumentState {
   markInvalid: () => void;
   reopenDocument: () => Promise<void>;
   dismissPendingReload: () => void;
+  /** 影响解析结果的设置变更后，重新解析所有已打开标签。 */
+  reparseTabs: () => void;
 }
 
 /** 活动投影字段集合。 */
@@ -217,6 +219,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       version: doc.version,
       markdown: doc.content,
       fileName: doc.name,
+      renderHtml: useSettingsStore.getState().settings.renderHtml,
     });
   }
 
@@ -523,6 +526,23 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
 
     dismissPendingReload() {
       updateActiveTab((t) => ({ ...t, pendingReload: false }));
+    },
+
+    reparseTabs() {
+      const state = get();
+      if (state.tabs.length === 0) return;
+      // 终止旧 Worker：同一 docId/version 下旧渲染结果不能回流混入新结果。
+      stopWorker();
+      const tabs = state.tabs.map((t) => ({
+        ...t,
+        chunks: [],
+        headings: [],
+        frontMatter: null,
+        parsing: true,
+        sourceFallback: false,
+      }));
+      set({ tabs, ...projectionFor(tabs, state.activeTabId) });
+      for (const tab of tabs) startParse(tab.doc);
     },
   };
 });

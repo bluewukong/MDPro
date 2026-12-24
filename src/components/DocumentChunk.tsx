@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { convertFileSrc, openExternal } from "../lib/bridge";
 import { hasMathBlocks, renderMathBlocks } from "../renderer/katex";
 import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
+import { sanitizeHtml } from "../renderer/sanitize";
 import { isViewablePath } from "../shared/formats";
 import { useDocumentStore } from "../stores/document";
 import { useSettingsStore } from "../stores/settings";
@@ -64,6 +65,12 @@ async function copyText(text: string): Promise<boolean> {
 export function DocumentChunk({ html, docDir }: Props) {
   const ref = useRef<HTMLElement>(null);
   const theme = useSettingsStore((state) => state.settings.theme);
+  const renderHtml = useSettingsStore((state) => state.settings.renderHtml);
+  // 开启“渲染原始 HTML”后，按块执行白名单净化（TECH_DESIGN 6.8）。
+  const safeHtml = useMemo(
+    () => (renderHtml ? sanitizeHtml(html) : html),
+    [html, renderHtml],
+  );
 
   // Mermaid 占位块出现后按需加载渲染；主题切换时用新主题重绘。
   useEffect(() => {
@@ -318,7 +325,7 @@ export function DocumentChunk({ html, docDir }: Props) {
     <section
       ref={ref}
       className="doc-chunk"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: safeHtml }}
     />
   );
 }

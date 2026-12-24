@@ -64,7 +64,13 @@ self.onmessage = (event: MessageEvent<ParseRequest>) => {
   void parseDocument(request);
 };
 
-async function parseDocument({ docId, version, markdown, fileName }: ParseRequest) {
+async function parseDocument({
+  docId,
+  version,
+  markdown,
+  fileName,
+  renderHtml,
+}: ParseRequest) {
   const post = (message: WorkerMessage) => self.postMessage(message);
 
   try {
@@ -82,10 +88,19 @@ async function parseDocument({ docId, version, markdown, fileName }: ParseReques
     }
 
     const { body, meta } = extractFrontMatter(normalizeNewlines(markdown));
-    const tokens = md.parse(body, {});
+    // 原始 HTML 开关按次生效：解析与渲染是同步的，渲染后立即复位，
+    // 避免后续请求（尚未指定开关时）沿用旧值。
+    md.set({ html: renderHtml === true });
+    let tokens: ReturnType<MarkdownIt["parse"]>;
+    let html: string;
+    try {
+      tokens = md.parse(body, {});
+      prepareImages(tokens);
+      html = md.renderer.render(tokens, md.options, {});
+    } finally {
+      md.set({ html: false });
+    }
     const headings = annotateHeadings(tokens);
-    prepareImages(tokens);
-    const html = md.renderer.render(tokens, md.options, {});
 
     const chunks = splitHtml(html);
     for (let index = 0; index < chunks.length; index += 1) {

@@ -11,6 +11,8 @@ export interface ParseRequest {
   markdown: string;
   /** 文件名（含扩展名），用于区分 Markdown 与 JSON 等结构化文本。 */
   fileName: string;
+  /** 是否渲染原始 HTML（默认关闭，开启后主线程仍会做白名单净化）。 */
+  renderHtml: boolean;
 }
 
 export interface ChunkMessage {
