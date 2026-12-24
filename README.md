@@ -29,7 +29,7 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Tunable typography** — font size 14–22 px, three line heights, three content widths, plus monospace and serif font options
 - **Four themes** — system / light / dark / sepia, each hand-tuned with its own color variables
 - **Linked outline** — the sidebar table of contents highlights the current section as you scroll, and supports collapsing and jump-to-heading
-- **Multi-document tabs** — open several documents in one window; switching tabs is instant (no re-parse) and each tab keeps its own reading position and outline. Reopening the same path reuses the existing tab, local `.md` links navigate within the current tab, and dropping multiple files opens them all at once
+- **Multi-document tabs** — open several documents in one window; switching tabs is instant (no re-parse) and each tab keeps its own reading position and outline. Reopening the same path reuses the existing tab (including via local `.md` links, which reuse the open tab instead of duplicating it), dropping multiple files opens them all at once, and the tab bar is fully keyboard-navigable (`←` / `→`, `Home` / `End`)
 - **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
 - **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
 - **Enhanced code blocks** — every code block shows line numbers on the left, and its header bar lets you fold/unfold and copy the raw source (without line numbers or fold markers); line numbers and the action bar are hidden when printing
@@ -37,8 +37,8 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Image preview zoom & pan** — resolves local relative-path images; click an image to open a full-screen preview; scroll to zoom around the cursor (0.25×–8×), drag to pan, double-click to reset, and close with Esc or by clicking the background
 - **Full-text search** — `Ctrl+F` searches the whole document, highlights every hit, shows "n / m", and steps through matches with Enter
 - **Link hover preview** — hovering a link shows its real destination in the bottom-left corner: relative local paths resolve to absolute paths, while remote URLs and anchors are shown as-is
-- **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; if the file is deleted, the current content stays as a read-only snapshot
-- **Reading position memory** — remembers scroll offset and active heading per file, and restores them on the next open
+- **Reload on external change** — when the file is modified elsewhere, MDPro reloads automatically and keeps your reading position; changes made while a tab was in the background are detected when you switch back to it, and if the file is deleted, the current content stays as a read-only snapshot
+- **Reading position memory** — remembers scroll offset and active heading per file, and restores them on the next open; can be turned off in Settings → Reading behavior
 - **Print / export to PDF** — `Ctrl+P` opens the system print dialog; the print stylesheet is always light and hides all UI chrome
 - **File browser** — the sidebar's Files tab walks the current directory level by level, listing subdirectories (hidden ones included) and every viewable file, and can jump back to the open document's folder at any time
 - **Recent files** — shared between the start page and the sidebar's Recent tab, with per-item removal
@@ -83,6 +83,7 @@ The macOS build is not signed or notarized, so Gatekeeper blocks the first launc
 | Reset font size | `Ctrl+0` |
 | Adjust font size | `Ctrl + mouse wheel` |
 | Jump to top / bottom | `Ctrl+Home` / `Ctrl+End` |
+| Switch tabs | `←` / `→` while a tab is focused (`Home` / `End` jump to first / last) |
 | Close the topmost layer | `Esc` |
 
 Files can also be opened by dragging them into the window, via a command-line argument, or through file association (Markdown extensions). Structured files (JSON, YAML, XML, TOML, INI) open from the Open dialog, the explorer, drag-and-drop, or the command line.
@@ -113,12 +114,15 @@ Artifacts:
 - Windows: `src-tauri/target/release/mdpro.exe` (portable single file), `src-tauri/target/release/bundle/nsis/MDPro_x.y.z_x64-setup.exe` (NSIS installer)
 - macOS: `src-tauri/target/release/bundle/macos/MDPro.app`, `src-tauri/target/release/bundle/dmg/MDPro_x.y.z_{arch}.dmg`
 
-Before submitting changes, make sure type checking and the Rust build pass:
+Before submitting changes, make sure type checking, tests, and the Rust build pass:
 
 ```bash
 npx tsc --noEmit
-cd src-tauri && cargo build
+npm test                                   # frontend unit tests (Vitest)
+cd src-tauri && cargo test                 # Rust unit tests
 ```
+
+The `Check` workflow runs the same type check and test suites on Windows and macOS for every push and pull request.
 
 ## Project layout
 
@@ -127,11 +131,11 @@ src/
   components/     UI components (toolbar, tabs, sidebar, outline, search bar, settings)
   stores/         zustand stores (document, settings, search, ui)
   reader/         worker bridge, reading position, search highlight, print, file watching
-  renderer/       Markdown parsing worker, Mermaid, KaTeX, structured-text formatter and highlighter
+  renderer/       Markdown parsing worker and chunking helpers, Mermaid, KaTeX, structured-text formatter and highlighter
   shared/         IPC type definitions and the list of viewable formats
   styles/         global styles and theme variables
 src-tauri/
-  src/commands/   IPC commands (open, save position, list directory, reload)
+  src/commands/   IPC commands (open, save position, list directory, reload, release asset directory scope)
   src/fs/         document reading, encoding detection, path validation
   src/watcher.rs  file watching built on notify
   src/state.rs    persistence for settings, recent files, and reading positions
@@ -141,10 +145,12 @@ docs/images/      screenshots used by the README
 
 ### Implementation notes
 
-- Markdown is parsed in a Web Worker; long documents are rendered in chunks below a character limit so typing never blocks
+- Markdown is parsed in a Web Worker; long documents are rendered in chunks below a character limit (split at block-level closing tags, so tables and code blocks stay intact) so typing never blocks
 - Structured files are formatted and highlighted in the same Worker and emitted as code-block HTML, so line numbers, folding, copying, and search work without extra code paths
 - Search indexes the plain text of the rendered DOM and marks matches with the CSS Custom Highlight API, leaving the DOM untouched
-- The file watcher watches the parent directory, debounces events, and confirms real changes via `mtime` + `size`
+- The file watcher watches the parent directory, debounces events, and confirms real changes via `mtime` + `size`; when switching back to a background tab, its saved baseline is compared once so edits made while inactive are not missed
+- File I/O and persistence commands run off the main thread; the asset protocol scope is reference-counted per directory and revoked when the last tab in that directory closes
+- Position writes are debounced and deduplicated, and `positions.json` is capped at the 200 most recently updated documents
 
 ## Data storage
 
@@ -154,7 +160,7 @@ Settings and state live in `%APPDATA%\com.mdpro.reader\` on Windows (or `~/Libra
 | --- | --- |
 | `settings.json` | Theme, typography, and toggle settings |
 | `recent.json` | Recent files (up to 20) |
-| `positions.json` | Reading position per document |
+| `positions.json` | Reading position per document (up to 200 most recently updated) |
 
 Delete that folder to restore defaults.
 
@@ -162,6 +168,7 @@ Delete that folder to restore defaults.
 
 - Read-only by design; there is no editing capability
 - Prebuilt releases cover Windows and macOS; Linux is out of scope for now
+- Documents larger than 20 MB are not opened
 - The installer is not code-signed
 
 ## Documentation
@@ -174,7 +181,7 @@ Delete that folder to restore defaults.
 Issues and pull requests are welcome. Before submitting:
 
 1. Branch off `master`
-2. Make sure `npx tsc --noEmit` and `cargo build` pass
+2. Make sure `npx tsc --noEmit`, `npm test`, and `cargo test` (in `src-tauri`) pass
 3. Explain the motivation and how you verified the change in the PR description
 
 For new features, please open an issue first so we can check it against the "read-only, developer-focused, secure-by-default" scope.

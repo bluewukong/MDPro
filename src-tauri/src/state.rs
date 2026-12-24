@@ -7,6 +7,8 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const MAX_RECENT: usize = 20;
+/// 阅读位置记录上限：超出时按 updated_at 保留最近的一批。
+pub const MAX_POSITIONS: usize = 200;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -105,17 +107,17 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn load() -> Self {
-        let dir = storage_dir();
+    pub fn load(dir: PathBuf) -> Self {
         let _ = fs::create_dir_all(&dir);
 
         let settings = read_json::<Settings>(&dir.join("settings.json"))
             .map(Settings::sanitized)
             .unwrap_or_default();
         let recent = read_json::<Vec<RecentEntry>>(&dir.join("recent.json")).unwrap_or_default();
-        let positions =
+        let mut positions =
             read_json::<HashMap<String, ReadingPosition>>(&dir.join("positions.json"))
                 .unwrap_or_default();
+        prune_positions(&mut positions);
 
         Self {
             settings: Mutex::new(settings),
@@ -182,35 +184,42 @@ impl AppState {
         self.save_recent();
     }
 
-    pub fn clear_recent(&self) {
-        self.recent
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
-        self.save_recent();
-    }
-
     pub fn put_position(&self, path: &str, position: ReadingPosition) {
         {
             let mut positions = self.positions.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(prev) = positions.get(&path.to_lowercase()) {
+                // 位置无实质变化时不重写 positions.json（滚动停止后仍可能反复上报）。
+                if !position_changed(prev, &position) {
+                    return;
+                }
+            }
             positions.insert(path.to_lowercase(), position);
+            prune_positions(&mut positions);
         }
         self.save_positions();
     }
-
-    pub fn reset_settings(&self) -> Settings {
-        let defaults = Settings::default();
-        *self.settings.lock().unwrap_or_else(|e| e.into_inner()) = defaults.clone();
-        self.save_settings();
-        defaults
-    }
 }
 
-fn storage_dir() -> PathBuf {
-    let base = std::env::var("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("com.mdpro.reader")
+/// 位置是否发生需要落盘的实质变化（锚点或像素/百分比精度超出容差）。
+fn position_changed(prev: &ReadingPosition, next: &ReadingPosition) -> bool {
+    prev.anchor_id != next.anchor_id
+        || (prev.offset - next.offset).abs() >= 1.0
+        || (prev.percent - next.percent).abs() >= 0.0005
+}
+
+/// 只保留 updated_at 最新的 MAX_POSITIONS 条，避免 positions.json 无限增长。
+fn prune_positions(map: &mut HashMap<String, ReadingPosition>) {
+    if map.len() <= MAX_POSITIONS {
+        return;
+    }
+    let mut keys: Vec<(String, u64)> = map
+        .iter()
+        .map(|(key, position)| (key.clone(), position.updated_at))
+        .collect();
+    keys.sort_by(|a, b| b.1.cmp(&a.1));
+    for (key, _) in keys.into_iter().skip(MAX_POSITIONS) {
+        map.remove(&key);
+    }
 }
 
 pub fn now_millis() -> u64 {
@@ -243,5 +252,56 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
             let _ = fs::rename(path, path.with_extension("corrupt"));
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn position(
+        anchor: Option<&str>,
+        offset: f64,
+        percent: f64,
+        updated_at: u64,
+    ) -> ReadingPosition {
+        ReadingPosition {
+            anchor_id: anchor.map(str::to_string),
+            offset,
+            percent,
+            updated_at,
+        }
+    }
+
+    #[test]
+    fn position_change_respects_tolerance() {
+        let prev = position(Some("intro"), 100.0, 0.25, 1);
+        assert!(!position_changed(
+            &prev,
+            &position(Some("intro"), 100.4, 0.2502, 2)
+        ));
+        assert!(position_changed(
+            &prev,
+            &position(Some("intro"), 101.5, 0.25, 3)
+        ));
+        assert!(position_changed(
+            &prev,
+            &position(Some("next"), 100.0, 0.25, 4)
+        ));
+    }
+
+    #[test]
+    fn prune_positions_keeps_latest() {
+        let mut map = HashMap::new();
+        for index in 0..(MAX_POSITIONS + 5) {
+            map.insert(
+                format!("doc-{index}"),
+                position(None, 0.0, 0.0, index as u64),
+            );
+        }
+        prune_positions(&mut map);
+        assert_eq!(map.len(), MAX_POSITIONS);
+        assert!(!map.contains_key("doc-0"));
+        assert!(map.contains_key(&format!("doc-{}", MAX_POSITIONS + 4)));
     }
 }

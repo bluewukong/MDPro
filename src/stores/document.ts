@@ -3,6 +3,7 @@ import {
   openDocument,
   pickMarkdownFile,
   reloadDocument,
+  releaseDocumentDir,
   removeRecent,
 } from "../lib/bridge";
 import { flushPosition, resetTracking } from "../reader/position";
@@ -132,6 +133,23 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         t.id === state.activeTabId ? updater(t) : t,
       );
       return { tabs, ...projectionFor(tabs, state.activeTabId) };
+    });
+  }
+
+  /** 关闭当前活动标签并激活另一个已打开的标签，避免同一文档出现重复标签 id。 */
+  function reuseExistingTab(activeId: string, target: Tab) {
+    const state = get();
+    const leaving = state.tabs.find((t) => t.id === activeId);
+    const tabs = state.tabs.filter((t) => t.id !== activeId);
+    releaseDir(leaving?.doc.dir ?? "");
+    set({
+      tabs,
+      activeTabId: target.id,
+      status: "ready",
+      error: null,
+      failedPath: null,
+      recent: mergeRecent(state.recent, target.doc),
+      ...projectionFor(tabs, target.id),
     });
   }
 
@@ -341,6 +359,20 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       // 没有活动标签时退化为新开标签。
       if (!activeId) return get().openFile(path, options);
 
+      // 目标文档已在其他标签打开：直接复用它并关闭当前标签，避免出现重复 id
+      // 的标签（锚点由 Reader 在 doc 切换后消费 pendingAnchor 生效）。
+      const existing = state.tabs.find(
+        (t) =>
+          t.id !== activeId &&
+          t.doc.path.toLowerCase() === path.toLowerCase(),
+      );
+      if (existing) {
+        void flushPosition();
+        resetTracking();
+        reuseExistingTab(activeId, existing);
+        return;
+      }
+
       const seq = ++openSeq;
       await flushPosition();
       set({ status: "ready", error: null, failedPath: null });
@@ -356,7 +388,22 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         return;
       }
 
-      if (seq !== openSeq) return; // 被更新的打开覆盖，丢弃本次结果
+      if (seq !== openSeq) {
+        releaseDir(doc.dir); // 丢弃刚获取的目录许可，避免白名单引用泄漏
+        return; // 被更新的打开覆盖，丢弃本次结果
+      }
+      // 加载期间该文档可能已在其他标签打开：同样复用，不再替换当前标签 id。
+      const duplicate = get().tabs.find(
+        (t) => t.id !== activeId && t.id === doc.id,
+      );
+      if (duplicate) {
+        releaseDir(doc.dir);
+        resetTracking();
+        reuseExistingTab(activeId, duplicate);
+        return;
+      }
+      const previousDir =
+        state.tabs.find((t) => t.id === activeId)?.doc.dir ?? "";
       resetTracking();
       set((state) => {
         const tabs = state.tabs.map((t) =>
@@ -385,6 +432,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
           ...projectionFor(tabs, doc.id),
         };
       });
+      releaseDir(previousDir);
       startParse(doc);
     },
 
@@ -406,12 +454,18 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       const state = get();
       const idx = state.tabs.findIndex((t) => t.id === id);
       if (idx === -1) return;
-      void flushPosition();
-      resetTracking();
+      const closing = state.tabs[idx];
+      const closingActive = state.activeTabId === id;
+      // 只有关闭活动标签才需要落盘并重置位置跟踪；后台标签不影响当前阅读。
+      if (closingActive) {
+        void flushPosition();
+        resetTracking();
+      }
+      releaseDir(closing.doc.dir);
 
       const tabs = state.tabs.filter((t) => t.id !== id);
       let activeTabId = state.activeTabId;
-      if (state.activeTabId === id) {
+      if (closingActive) {
         // 优先激活右侧相邻，其次左侧；无剩余则回到起始页。
         const neighbor = tabs[idx] ?? tabs[idx - 1] ?? null;
         activeTabId = neighbor?.id ?? null;
@@ -546,6 +600,11 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     },
   };
 });
+
+/** 释放标签所在目录的 asset 访问许可（后端按目录引用计数回收，失败不影响阅读）。 */
+function releaseDir(dir: string) {
+  if (dir) void releaseDocumentDir(dir).catch(() => undefined);
+}
 
 /** 本地即时更新最近记录，与 Rust 侧去重规则保持一致。 */
 function mergeRecent(recent: RecentItem[], doc: DocumentPayload): RecentItem[] {

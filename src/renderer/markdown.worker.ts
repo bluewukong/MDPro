@@ -3,13 +3,19 @@ import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import taskLists from "markdown-it-task-lists";
 import texmath from "markdown-it-texmath";
-import { parse as parseYaml } from "yaml";
 import { detectStructuredFormat, extensionOf } from "../shared/formats";
 import type {
   Heading,
   ParseRequest,
   WorkerMessage,
 } from "../shared/worker-protocol";
+import {
+  CHUNK_CHAR_LIMIT,
+  extractFrontMatter,
+  normalizeNewlines,
+  splitHtml,
+  uniqueSlug,
+} from "./markdown-utils";
 import { formatStructured, highlightStructured } from "./structured";
 
 const md = new MarkdownIt({
@@ -55,8 +61,6 @@ md.renderer.rules.fence = (tokens, index, options, env, self) => {
   if (lang !== "mermaid") return renderDefaultFence(tokens, index, options, env, self);
   return `<div class="mermaid-block" data-mermaid-src="${md.utils.escapeHtml(token.content)}"></div>`;
 };
-
-const CHUNK_CHAR_LIMIT = 160_000;
 
 self.onmessage = (event: MessageEvent<ParseRequest>) => {
   const request = event.data;
@@ -118,10 +122,6 @@ async function parseDocument({
       message: error instanceof Error ? error.message : String(error),
     });
   }
-}
-
-function normalizeNewlines(source: string): string {
-  return source.replace(/\r\n?/g, "\n");
 }
 
 /**
@@ -192,31 +192,6 @@ function splitStructuredLines(
   return chunks;
 }
 
-function extractFrontMatter(source: string): {
-  body: string;
-  meta: Record<string, unknown> | null;
-} {
-  if (!source.startsWith("---\n")) {
-    return { body: source, meta: null };
-  }
-  const end = source.indexOf("\n---", 3);
-  if (end === -1) {
-    return { body: source, meta: null };
-  }
-  const raw = source.slice(4, end);
-  const rest = source.slice(end + 4).replace(/^\n/, "");
-  try {
-    const parsed: unknown = parseYaml(raw);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      const meta = parsed as Record<string, unknown>;
-      return { body: rest, meta: Object.keys(meta).length ? meta : null };
-    }
-  } catch {
-    // front matter 解析失败时按普通正文处理。
-  }
-  return { body: source, meta: null };
-}
-
 function annotateHeadings(tokens: ReturnType<MarkdownIt["parse"]>): Heading[] {
   const headings: Heading[] = [];
   const used = new Map<string, number>();
@@ -253,56 +228,4 @@ function prepareImages(tokens: ReturnType<MarkdownIt["parse"]>): void {
   }
 }
 
-export function slugify(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/[\s]+/g, "-")
-    .replace(/[^\p{L}\p{N}\-_]/gu, "");
-  return base || "section";
-}
 
-function uniqueSlug(text: string, used: Map<string, number>): string {
-  const base = slugify(text);
-  const count = used.get(base) ?? 0;
-  used.set(base, count + 1);
-  return count === 0 ? base : `${base}-${count}`;
-}
-
-/** 按一级标题切块；没有一级标题时按固定长度切分。 */
-function splitHtml(html: string): string[] {
-  const cuts: number[] = [];
-  const pattern = /<h1[\s>]/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(html)) !== null) {
-    if (match.index > 0) cuts.push(match.index);
-  }
-
-  if (cuts.length === 0) {
-    return splitByLength(html, CHUNK_CHAR_LIMIT);
-  }
-
-  const chunks: string[] = [];
-  let start = 0;
-  for (const cut of cuts) {
-    chunks.push(html.slice(start, cut));
-    start = cut;
-  }
-  chunks.push(html.slice(start));
-  return chunks.filter((chunk) => chunk.length > 0);
-}
-
-function splitByLength(html: string, limit: number): string[] {
-  if (html.length <= limit) return [html];
-  const chunks: string[] = [];
-  let start = 0;
-  while (start < html.length) {
-    let end = Math.min(start + limit, html.length);
-    if (end < html.length) {
-      const boundary = html.lastIndexOf("</p>", end);
-      if (boundary > start) end = boundary + 4;
-    }
-    chunks.push(html.slice(start, end));
-    start = end;
-  }
-  return chunks;
-}

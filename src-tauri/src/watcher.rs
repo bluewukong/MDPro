@@ -71,17 +71,38 @@ pub fn start_watch(
     app: AppHandle,
     doc_id: String,
     path: String,
+    expected_mtime: Option<u64>,
+    expected_size: Option<u64>,
     watcher: tauri::State<'_, DocWatcher>,
 ) -> Result<(), String> {
-    let canonical = PathBuf::from(&path)
-        .canonicalize()
-        .map_err(|e| format!("无法解析文件路径：{e}"))?;
+    let canonical = match PathBuf::from(&path).canonicalize() {
+        Ok(path) => path,
+        Err(e) => {
+            // 文档在后台期间已被删除/移动：前端传入预期基线时通知标记失效，
+            // 避免切回标签后静默展示过期内容。
+            if expected_mtime.is_some() {
+                let _ = app.emit(
+                    "document:invalid",
+                    &InvalidPayload {
+                        doc_id: doc_id.clone(),
+                        reason: "deleted".to_string(),
+                    },
+                );
+                return Ok(());
+            }
+            return Err(format!("无法解析文件路径：{e}"));
+        }
+    };
     let parent = canonical
         .parent()
         .map(|p| p.to_path_buf())
         .unwrap_or_else(|| canonical.clone());
 
-    let (mtime, size) = file_meta(&canonical).unwrap_or((0, 0));
+    let (current_mtime, current_size) = file_meta(&canonical).unwrap_or((0, 0));
+    // 以后台标签上次读取时的元数据作为基线，注册后立即比对一次（见下方
+    // process_change），从而发现标签未激活期间发生的外部修改。
+    let mtime = expected_mtime.unwrap_or(current_mtime);
+    let size = expected_size.unwrap_or(current_size);
 
     // 单文档阅读器：启动新监视前清空旧条目，保证回调里不会误匹配。
     {
@@ -124,6 +145,11 @@ pub fn start_watch(
             .map_err(|e| format!("监视器状态损坏：{e}"))?;
         *slot = Some(debouncer);
     }
+
+    // 立即与基线比对一次：文件未变则无事件；离开期间被修改或删除则发出
+    // document:changed / document:invalid，交给前端按现有逻辑处理。
+    let inner_for_check = Arc::clone(&watcher.inner);
+    process_change(&app, &inner_for_check, &doc_id, &canonical);
     Ok(())
 }
 
@@ -270,4 +296,30 @@ struct InvalidPayload {
 struct WatchErrorPayload {
     doc_id: String,
     message: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_path_strips_windows_prefix_and_unifies_separators() {
+        assert_eq!(
+            normalize_path(Path::new(r"\\?\D:\Docs\Readme.MD")),
+            r"d:\docs\readme.md"
+        );
+        assert_eq!(
+            normalize_path(Path::new("/Users/a/Doc.md")),
+            r"\users\a\doc.md"
+        );
+    }
+
+    #[test]
+    fn same_path_ignores_prefix_and_case() {
+        assert!(same_path(
+            Path::new(r"\\?\C:\A\b.md"),
+            Path::new(r"c:\a\B.MD")
+        ));
+        assert!(!same_path(Path::new(r"C:\A\b.md"), Path::new(r"C:\A\c.md")));
+    }
 }

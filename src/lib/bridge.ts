@@ -98,17 +98,23 @@ export async function removeRecent(path: string): Promise<RecentItem[]> {
   return invoke<RecentItem[]>("remove_recent", { path });
 }
 
-export async function clearRecent(): Promise<RecentItem[]> {
-  return invoke<RecentItem[]>("clear_recent");
-}
-
-export async function resetSettings(): Promise<Settings> {
-  return invoke<Settings>("reset_settings");
+/** 关闭标签后释放文档目录的 asset 访问许可（后端按目录引用计数回收）。 */
+export async function releaseDocumentDir(dir: string): Promise<void> {
+  return invoke("release_document_dir", { dir });
 }
 
 /** 开始监视指定文档的父目录变更（TECH_DESIGN 5.6）。 */
-export async function startWatch(docId: string, path: string): Promise<void> {
-  return invoke("start_watch", { docId, path });
+export async function startWatch(
+  docId: string,
+  path: string,
+  expected?: { mtime: number; size: number },
+): Promise<void> {
+  return invoke("start_watch", {
+    docId,
+    path,
+    expectedMtime: expected?.mtime ?? null,
+    expectedSize: expected?.size ?? null,
+  });
 }
 
 /** 停止当前文档监视；切换/关闭文档时调用。 */

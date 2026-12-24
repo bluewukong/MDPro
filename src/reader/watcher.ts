@@ -32,7 +32,14 @@ export function useDocumentWatcher() {
       void stopWatch();
       return;
     }
-    void startWatch(docId, docPath).catch(() => undefined);
+    // 以该标签上次读取时的 mtime/size 作为基线，切回后台标签时后端可比对出
+    // 离开期间的外部修改。不放进依赖，避免同文档 reload 后重复重启监视器。
+    const current = useDocumentStore.getState().doc;
+    const expected =
+      current && current.id === docId
+        ? { mtime: current.modifiedAt, size: current.size }
+        : undefined;
+    void startWatch(docId, docPath, expected).catch(() => undefined);
     return () => {
       void stopWatch();
     };

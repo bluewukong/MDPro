@@ -46,6 +46,13 @@ export function ImagePreview({ src }: { src: string }) {
     reset();
   }, [src, reset]);
 
+  // 打开预览时把焦点移入预览层，关闭卸载时还给打开前的焦点元素。
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    overlayRef.current?.focus();
+    return () => previous?.focus?.();
+  }, []);
+
   // 滚轮缩放：以光标所在位置为中心（FR-011）。
   // 使用原生非 passive 监听，确保 preventDefault 生效并阻止底层页面滚动。
   useEffect(() => {
@@ -134,7 +141,9 @@ export function ImagePreview({ src }: { src: string }) {
       ref={overlayRef}
       className="zoom-overlay"
       role="dialog"
+      aria-modal="true"
       aria-label="图片预览"
+      tabIndex={-1}
       onClick={() => close(null)}
     >
       <img

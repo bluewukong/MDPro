@@ -15,6 +15,9 @@ pub const VIEWABLE_EXTS: &[&str] = &[
     "ini", "cfg", "conf", "properties", "toml",
 ];
 
+/// 单文档大小上限：避免超大文件一次性读入内存并跨 IPC 传输。
+pub const MAX_DOCUMENT_BYTES: u64 = 20 * 1024 * 1024;
+
 /// 判断路径或文件名是否为可阅读文档。
 pub fn has_viewable_ext(path: &str) -> bool {
     Path::new(path)
@@ -52,6 +55,12 @@ pub fn validate_path(raw: &str) -> Result<PathBuf, AppError> {
     let meta = std::fs::metadata(&full)?;
     if !meta.is_file() {
         return Err(AppError::not_found("该路径不是文件"));
+    }
+    if meta.len() > MAX_DOCUMENT_BYTES {
+        return Err(AppError::new(
+            "file_too_large",
+            "文件超过 20 MB，暂不支持打开",
+        ));
     }
 
     Ok(full)

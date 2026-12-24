@@ -36,6 +36,7 @@ function Segmented<T extends string>({
           key={option.value}
           type="button"
           className={`segmented__item${option.value === value ? " is-active" : ""}`}
+          aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.label}
@@ -109,6 +110,13 @@ export function SettingsPanel() {
       .catch(() => undefined);
   }, []);
 
+  // 打开时把焦点移入对话框，关闭卸载时还给打开前的焦点元素。
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    return () => previous?.focus?.();
+  }, []);
+
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
       if (!ref.current?.contains(event.target as Node)) close(false);
@@ -141,7 +149,14 @@ export function SettingsPanel() {
   };
 
   return (
-    <div className="settings" ref={ref} role="dialog" aria-label="设置">
+    <div
+      className="settings"
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label="设置"
+      tabIndex={-1}
+    >
       <div className="settings__section">外观</div>
 
       <div className="settings__row settings__row--stack">
@@ -204,6 +219,25 @@ export function SettingsPanel() {
       </div>
 
       <div className="settings__section">阅读行为</div>
+
+      <div className="settings__row">
+        <div className="settings__label-wrap">
+          <span className="settings__label">恢复阅读位置</span>
+          <span className="settings__hint">
+            重新打开文档时回到上次阅读的位置；关闭后每次从文档开头显示
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`switch${settings.restorePosition ? " is-on" : ""}`}
+          onClick={() => patch({ restorePosition: !settings.restorePosition })}
+          role="switch"
+          aria-checked={settings.restorePosition}
+          aria-label="恢复阅读位置"
+        >
+          <span className="switch__knob" />
+        </button>
+      </div>
 
       <div className="settings__row">
         <div className="settings__label-wrap">

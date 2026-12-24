@@ -4,7 +4,7 @@ mod fs;
 mod state;
 mod watcher;
 
-use commands::DocRegistry;
+use commands::{DirScope, DocRegistry};
 use std::path::Path;
 use state::AppState;
 use tauri::{Emitter, Manager};
@@ -39,9 +39,16 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .manage(DocRegistry::new())
-        .manage(AppState::load())
+        .manage(DirScope::new())
         .manage(watcher::DocWatcher::new())
         .setup(|app| {
+            // 用系统应用数据目录（Windows 为 %APPDATA%\com.mdpro.reader，
+            // macOS 为 ~/Library/Application Support/com.mdpro.reader）。
+            let dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir());
+            app.manage(AppState::load(dir));
             app.manage(StartupPath(startup_document()));
             Ok(())
         })
@@ -55,8 +62,7 @@ pub fn run() {
             commands::save_settings,
             commands::save_reading_state,
             commands::remove_recent,
-            commands::clear_recent,
-            commands::reset_settings,
+            commands::release_document_dir,
             commands::get_latest_release,
             watcher::start_watch,
             watcher::stop_watch
