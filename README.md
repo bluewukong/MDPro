@@ -8,8 +8,11 @@ A read-only Markdown reader made for developers in the AI coding era. No editing
 
 English | [简体中文](README.zh-CN.md)
 
+[GitHub](https://github.com/bluewukong/MDPro) · [Gitee mirror](https://gitee.com/bluewukong/MDPro)
+
 [![release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=release&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
-[![Download installer](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/MDPro_0.2.0_x64-setup.exe)
+[![Gitee release](https://img.shields.io/badge/Gitee-v0.2.0-C71D23)](https://gitee.com/bluewukong/MDPro/releases)
+[![Download installer](https://img.shields.io/badge/Download-x64_setup.exe-24C8DB?logo=windows&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
@@ -56,15 +59,13 @@ CommonMark plus tables, task lists, footnotes, and YAML front matter are support
 
 ## Install
 
-[![Installer](https://img.shields.io/badge/Installer-x64-24C8DB?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/MDPro_0.2.0_x64-setup.exe)
-[![Portable](https://img.shields.io/badge/Portable-exe-6b7280?logo=windows&logoColor=white)](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/mdpro.exe)
-[![Latest release](https://img.shields.io/github/v/release/bluewukong/MDPro?label=Latest&logo=github)](https://github.com/bluewukong/MDPro/releases/latest)
+Releases are published on both GitHub and Gitee — pick whichever is easier to reach:
 
-| Download | Description |
-| --- | --- |
-| [`MDPro_0.2.0_x64-setup.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/MDPro_0.2.0_x64-setup.exe) | NSIS installer; per-user install, registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` associations, no admin rights required |
-| [`mdpro.exe`](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/mdpro.exe) | Portable single file; run directly, nothing written to the registry |
-| [macOS `.dmg` / `.app`](https://github.com/bluewukong/MDPro/releases/latest) | Grab it from the latest release; unsigned — see the note below to launch it |
+| Download | GitHub | Gitee | Description |
+| --- | --- | --- | --- |
+| `MDPro_0.2.0_x64-setup.exe` | [Download](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/MDPro_0.2.0_x64-setup.exe) | [Download](https://gitee.com/bluewukong/MDPro/releases/download/v0.2.0/MDPro_0.2.0_x64-setup.exe) | NSIS installer; per-user install, registers `.md` `.markdown` `.mdown` `.mkd` `.mkdn` associations, no admin rights required |
+| `mdpro.exe` | [Download](https://github.com/bluewukong/MDPro/releases/download/v0.2.0/mdpro.exe) | [Download](https://gitee.com/bluewukong/MDPro/releases/download/v0.2.0/mdpro.exe) | Portable single file; run directly, nothing written to the registry |
+| macOS `.dmg` / `.app` | [Latest release](https://github.com/bluewukong/MDPro/releases/latest) | [Releases](https://gitee.com/bluewukong/MDPro/releases) | Grab it from the latest release; unsigned — see the note below to launch it |
 
 The Windows build requires the WebView2 runtime (built into Windows 11 and recent Windows 10). The installer is not code-signed, so SmartScreen may warn about an unknown publisher on first launch. Choose "More info" → "Run anyway".
 
