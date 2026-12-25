@@ -353,7 +353,7 @@ export default function App() {
         </div>
       )}
 
-      {zoomSrc && <ImagePreview src={zoomSrc} />}
+      {zoomSrc && <ImagePreview target={zoomSrc} />}
 
       {focusMode && <div className="focus-hint">按 Esc 退出专注模式</div>}
     </div>

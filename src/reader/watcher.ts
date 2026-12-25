@@ -25,10 +25,12 @@ interface WatchErrorPayload {
 export function useDocumentWatcher() {
   const docId = useDocumentStore((state) => state.doc?.id);
   const docPath = useDocumentStore((state) => state.doc?.path);
+  const docSample = useDocumentStore((state) => state.doc?.sample);
 
   // 随文档切换启停监视器；单文档阅读器同一时刻只监视一个文件。
   useEffect(() => {
-    if (!docId || !docPath) {
+    // 示例文档无真实路径，不启动监视（否则会触发 watch:error 提示）。
+    if (!docId || !docPath || docSample) {
       void stopWatch();
       return;
     }
@@ -43,7 +45,7 @@ export function useDocumentWatcher() {
     return () => {
       void stopWatch();
     };
-  }, [docId, docPath]);
+  }, [docId, docPath, docSample]);
 
   // 事件监听只注册一次；回调通过 getState 读取最新文档。
   useEffect(() => {

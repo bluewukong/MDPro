@@ -7,6 +7,7 @@ import {
   removeRecent,
 } from "../lib/bridge";
 import { flushPosition, resetTracking } from "../reader/position";
+import { buildSampleDocument } from "../reader/sample-document";
 import type { AppError, DocumentPayload, RecentItem } from "../shared/ipc";
 import { toAppError } from "../shared/ipc";
 import type { Heading, WorkerMessage } from "../shared/worker-protocol";
@@ -53,6 +54,8 @@ interface DocumentState {
   recent: RecentItem[];
   openFile: (path: string, options?: OpenOptions) => Promise<void>;
   openViaDialog: () => Promise<void>;
+  /** 打开内置示例文档（虚拟内容，不读磁盘、不监视、不进最近记录）。 */
+  openSample: () => void;
   retryAsUtf8: () => Promise<void>;
   navigateInCurrentTab: (path: string, options?: OpenOptions) => Promise<void>;
   activateTab: (id: string) => void;
@@ -346,6 +349,20 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       }
     },
 
+    openSample() {
+      // 已打开则直接切回，避免重复创建标签。
+      const existing = get().tabs.find((tab) => tab.doc.sample);
+      if (existing) {
+        get().activateTab(existing.id);
+        return;
+      }
+      const previous = get().doc;
+      // flushPosition 同步快照 current，随后 resetTracking 清槽，互不影响。
+      if (previous) void flushPosition();
+      resetTracking();
+      createTab(buildSampleDocument(), true);
+    },
+
     async retryAsUtf8() {
       const path = get().failedPath ?? get().doc?.path;
       if (!path) return;
@@ -526,6 +543,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       const activeId = get().activeTabId;
       const current = get().doc;
       if (!current || !activeId) return;
+      // 示例文档无磁盘来源，刷新无意义，直接忽略。
+      if (current.sample) return;
       // 刷新前落盘当前位置；Reader 的恢复 effect 会从 positions 读取最新值。
       await flushPosition();
 
@@ -575,7 +594,10 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
 
     async reopenDocument() {
       const current = get().doc;
-      if (current) await get().navigateInCurrentTab(current.path);
+      if (!current) return;
+      // 示例文档无磁盘来源，重新打开无意义。
+      if (current.sample) return;
+      await get().navigateInCurrentTab(current.path);
     },
 
     dismissPendingReload() {
@@ -608,6 +630,8 @@ function releaseDir(dir: string) {
 
 /** 本地即时更新最近记录，与 Rust 侧去重规则保持一致。 */
 function mergeRecent(recent: RecentItem[], doc: DocumentPayload): RecentItem[] {
+  // 内置示例文档不进入最近记录，避免污染用户的真实历史。
+  if (doc.sample) return recent;
   const rest = recent.filter(
     (item) => item.path.toLowerCase() !== doc.path.toLowerCase(),
   );

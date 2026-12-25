@@ -8,6 +8,8 @@ export interface DocumentPayload {
   size: number;
   modifiedAt: number;
   version: number;
+  /** 内置示例文档：不读磁盘、不监视、不进最近记录、不记阅读位置。 */
+  sample?: boolean;
 }
 
 export interface AppError {

@@ -79,9 +79,10 @@ export function Reader() {
       restoredKeyRef.current = null;
       return;
     }
-    const target = useSettingsStore.getState().settings.restorePosition
-      ? getStoredPosition(doc.path)
-      : null;
+    const target =
+      !doc.sample && useSettingsStore.getState().settings.restorePosition
+        ? getStoredPosition(doc.path)
+        : null;
     targetRef.current = target;
     restoringRef.current = target !== null;
     restoredKeyRef.current = null;
@@ -176,6 +177,7 @@ export function Reader() {
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller || !doc) return;
+    if (doc.sample) return; // 示例文档不记录阅读位置，避免污染 positions.json
 
     let raf = 0;
     const update = () => {

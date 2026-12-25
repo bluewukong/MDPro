@@ -15,9 +15,11 @@ function ensureKatexCss(): Promise<void> {
 }
 
 export function hasMathBlocks(root: HTMLElement): boolean {
+  // 仅检测尚未渲染的占位块：渲染后保留 data-katex-src（供复制源码），
+  // 用 is-rendered class 标记，避免重复渲染。
   return (
     root.querySelector(
-      ".math-inline[data-katex-src], .math-block[data-katex-src]",
+      ".math-inline[data-katex-src]:not(.is-rendered), .math-block[data-katex-src]:not(.is-rendered)",
     ) !== null
   );
 }
@@ -25,7 +27,7 @@ export function hasMathBlocks(root: HTMLElement): boolean {
 export async function renderMathBlocks(root: HTMLElement): Promise<void> {
   const blocks = Array.from(
     root.querySelectorAll<HTMLElement>(
-      ".math-inline[data-katex-src], .math-block[data-katex-src]",
+      ".math-inline[data-katex-src]:not(.is-rendered), .math-block[data-katex-src]:not(.is-rendered)",
     ),
   );
   if (blocks.length === 0) return;
@@ -48,19 +50,14 @@ export async function renderMathBlocks(root: HTMLElement): Promise<void> {
         throwOnError: false,
         output: "html",
       });
-      // 幂等：并发重复调用（如 StrictMode dev 下 effect 双执行）时，先到的一方
-      // 会写入结果并移除 data-katex-src；后到的一方重新读取时占位属性已不存在，
-      // 跳过写入，避免用空结果覆盖已正确渲染的内容。
-      if (
-        requests.get(block) !== request ||
-        !block.isConnected ||
-        block.getAttribute("data-katex-src") !== tex
-      ) continue;
+      // 幂等：并发重复调用（如 StrictMode dev 下 effect 双执行）时，requests
+      // 序号较大的一方才会写入；先到的一方序号已过期，跳过写入，避免用空结果
+      // 覆盖已正确渲染的内容。
+      if (requests.get(block) !== request || !block.isConnected) continue;
       block.innerHTML = html;
       block.classList.add("is-rendered");
-      // 已渲染完成：移除占位属性避免重复渲染，保留 class 供搜索索引排除。
-      block.removeAttribute("data-katex-src");
-      block.removeAttribute("data-katex-display");
+      // 保留 data-katex-src / data-katex-display：供“复制源码”按钮读取，
+      // 同时 is-rendered class 让 hasMathBlocks 不再选中它，避免重复渲染。
     } catch {
       if (requests.get(block) !== request || !block.isConnected) continue;
       // 回退为源码展示（throwOnError:false 时极少触发）。
@@ -68,4 +65,20 @@ export async function renderMathBlocks(root: HTMLElement): Promise<void> {
     }
     block.classList.remove("is-loading");
   }
+}
+
+/**
+ * 为已渲染的块级公式注入“复制 LaTeX 源码”按钮。
+ * 幂等：已有按钮的块跳过；按钮点击由 DocumentChunk 的事件委托统一处理。
+ */
+export function injectMathCopyButtons(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>(".math-block.is-rendered").forEach((block) => {
+    if (block.querySelector(".math-copy")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "math-copy";
+    button.setAttribute("aria-label", "复制 LaTeX 源码");
+    button.textContent = "复制";
+    block.appendChild(button);
+  });
 }

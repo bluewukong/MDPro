@@ -30,8 +30,9 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Four themes** — system / light / dark / sepia, each hand-tuned with its own color variables
 - **Linked outline** — the sidebar table of contents highlights the current section as you scroll, and supports collapsing and jump-to-heading
 - **Multi-document tabs** — open several documents in one window; switching tabs is instant (no re-parse) and each tab keeps its own reading position and outline. Reopening the same path reuses the existing tab (including via local `.md` links, which reuse the open tab instead of duplicating it), dropping multiple files opens them all at once, and the tab bar is fully keyboard-navigable (`←` / `→`, `Home` / `End`)
-- **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly
-- **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes
+- **Math formulas** — inline `$...$` and block `$$...$$` are rendered with KaTeX, so equations and matrices in technical docs and study notes display correctly; block equations support `\tag{}` numbering, and hovering a block reveals a copy button for the LaTeX source
+- **Mermaid diagrams** — ` ```mermaid ` code blocks render flowcharts, sequence diagrams, class diagrams and more, and automatically re-color when you switch themes; click a diagram to zoom it full-screen (pan / scroll-zoom / double-click to reset), and hover to copy the Mermaid source
+- **GitHub alerts / callouts** — `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` render as styled callouts with optional custom titles, tuned for all three themes to match GitHub
 - **Enhanced code blocks** — every code block shows line numbers on the left, and its header bar lets you fold/unfold and copy the raw source (without line numbers or fold markers); line numbers and the action bar are hidden when printing
 - **Structured config files** — JSON / JSONC / JSONL, YAML, XML (including `.xsd` `.xsl` `.plist` `.xaml` `.csproj` `.props` `.targets` `.nuspec`), TOML, and INI / `.cfg` / `.conf` / `.properties` are pretty-printed and syntax-highlighted, reusing the same line numbers, folding, copy, and search as code blocks; invalid JSON falls back to the raw text with a notice
 - **Image preview zoom & pan** — resolves local relative-path images; click an image to open a full-screen preview; scroll to zoom around the cursor (0.25×–8×), drag to pan, double-click to reset, and close with Esc or by clicking the background
@@ -42,7 +43,8 @@ In the AI coding era, agents generate Markdown by the thousands — PRDs, design
 - **Print / export to PDF** — `Ctrl+P` opens the system print dialog; the print stylesheet is always light and hides all UI chrome
 - **File browser** — the sidebar's Files tab walks the current directory level by level, listing subdirectories (hidden ones included) and every viewable file, and can jump back to the open document's folder at any time
 - **Recent files** — shared between the start page and the sidebar's Recent tab, with per-item removal
-- **Secure by default** — inline HTML and remote images are disabled until you explicitly enable them in settings
+- **Built-in sample document** — the start page includes a sample showcasing callouts, numbered math, zoomable Mermaid diagrams, code blocks, tables, and task lists, so you can evaluate the rendering before opening your own file
+- **Secure by default** — no JavaScript from document content ever runs, nothing is uploaded anywhere, and remote images / resources are blocked until you explicitly enable them in settings; external links open in the system browser, and the source file is never modified
 - **Cross-platform** — ships a Windows installer and a macOS `.dmg`/`.app`, with the same core reading experience on both platforms
 
 CommonMark plus tables, task lists, footnotes, and YAML front matter are supported. UTF-8 / GBK and other encodings are detected automatically.
@@ -175,6 +177,7 @@ Delete that folder to restore defaults.
 
 - [Product requirements](doc/PRD.md) (Chinese)
 - [Technical design](doc/TECH_DESIGN.md) (Chinese)
+- [Performance benchmark](doc/PERF.md)
 
 ## Contributing
 

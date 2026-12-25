@@ -17,6 +17,7 @@ import {
   uniqueSlug,
 } from "./markdown-utils";
 import { formatStructured, highlightStructured } from "./structured";
+import { installGithubAlerts } from "./github-alerts";
 
 const md = new MarkdownIt({
   html: false, // 原始 HTML 默认按纯文本显示（PRD 7.3）
@@ -61,6 +62,9 @@ md.renderer.rules.fence = (tokens, index, options, env, self) => {
   if (lang !== "mermaid") return renderDefaultFence(tokens, index, options, env, self);
   return `<div class="mermaid-block" data-mermaid-src="${md.utils.escapeHtml(token.content)}"></div>`;
 };
+
+// GitHub 风格 callout（> [!NOTE] 等）：在 inline 解析前拦截 blockquote。
+installGithubAlerts(md);
 
 self.onmessage = (event: MessageEvent<ParseRequest>) => {
   const request = event.data;

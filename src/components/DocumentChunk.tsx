@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { convertFileSrc, openExternal } from "../lib/bridge";
-import { hasMathBlocks, renderMathBlocks } from "../renderer/katex";
+import {
+  hasMathBlocks,
+  injectMathCopyButtons,
+  renderMathBlocks,
+} from "../renderer/katex";
 import { hasMermaidBlocks, renderMermaidBlocks } from "../renderer/mermaid";
 import { resolveAssetPath } from "../renderer/resolveAssetPath";
 import { sanitizeHtml } from "../renderer/sanitize";
@@ -62,6 +66,35 @@ async function copyText(text: string): Promise<boolean> {
   return copied;
 }
 
+/** 为已成功渲染的 Mermaid 图表注入“放大 / 复制源码”浮动工具栏（幂等）。 */
+function injectMermaidToolbar(root: HTMLElement): void {
+  root
+    .querySelectorAll<HTMLElement>(".mermaid-block:not(.is-failed)")
+    .forEach((block) => {
+      if (block.querySelector(".mermaid-toolbar")) return;
+      // 仅在 SVG 已渲染后注入；渲染失败的块回退为代码块，不显示工具栏。
+      if (!block.querySelector("svg")) return;
+
+      const bar = document.createElement("div");
+      bar.className = "mermaid-toolbar";
+
+      const zoom = document.createElement("button");
+      zoom.type = "button";
+      zoom.className = "mermaid-zoom";
+      zoom.setAttribute("aria-label", "放大查看图表");
+      zoom.textContent = "放大";
+
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "mermaid-copy";
+      copy.setAttribute("aria-label", "复制 Mermaid 源码");
+      copy.textContent = "复制";
+
+      bar.append(zoom, copy);
+      block.appendChild(bar);
+    });
+}
+
 export function DocumentChunk({ html, docDir }: Props) {
   const ref = useRef<HTMLElement>(null);
   const theme = useSettingsStore((state) => state.settings.theme);
@@ -73,17 +106,33 @@ export function DocumentChunk({ html, docDir }: Props) {
   );
 
   // Mermaid 占位块出现后按需加载渲染；主题切换时用新主题重绘。
+  // 渲染完成后注入“放大 / 复制源码”工具栏（StrictMode 下用 cancelled 丢弃过期注入）。
   useEffect(() => {
     const root = ref.current;
     if (!root || !hasMermaidBlocks(root)) return;
-    void renderMermaidBlocks(root);
+    let cancelled = false;
+    void renderMermaidBlocks(root).then(() => {
+      if (cancelled || !root.isConnected) return;
+      injectMermaidToolbar(root);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [html, theme]);
 
   // 数学公式占位块出现后按需加载 KaTeX 渲染；颜色继承正文，无需随主题重绘。
+  // 渲染完成后为块级公式注入“复制源码”按钮（StrictMode 下用 cancelled 丢弃过期注入）。
   useEffect(() => {
     const root = ref.current;
     if (!root || !hasMathBlocks(root)) return;
-    void renderMathBlocks(root);
+    let cancelled = false;
+    void renderMathBlocks(root).then(() => {
+      if (cancelled || !root.isConnected) return;
+      injectMathCopyButtons(root);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [html]);
 
   // 图片路径相对文档目录解析；远程图片默认不发起请求，开启“加载远程图片”
@@ -208,6 +257,22 @@ export function DocumentChunk({ html, docDir }: Props) {
         return;
       }
 
+      const mathCopy = target?.closest(".math-copy") as HTMLButtonElement | null;
+      if (mathCopy) {
+        const block = mathCopy.closest(".math-block");
+        const tex = block?.getAttribute("data-katex-src") ?? "";
+        if (!tex) return;
+        void copyText(tex).then((ok) => {
+          mathCopy.textContent = ok ? "已复制" : "复制失败";
+          mathCopy.classList.toggle("is-done", ok);
+          window.setTimeout(() => {
+            mathCopy.textContent = "复制";
+            mathCopy.classList.remove("is-done");
+          }, 1400);
+        });
+        return;
+      }
+
       const button = target?.closest(".code-copy") as HTMLButtonElement | null;
       if (!button) return;
 
@@ -247,10 +312,38 @@ export function DocumentChunk({ html, docDir }: Props) {
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest("a");
       if (!anchor) {
+        // Mermaid：复制源码优先处理，其次点击图表区域放大查看。
+        const mermaidCopy = target?.closest(".mermaid-copy") as HTMLButtonElement | null;
+        if (mermaidCopy) {
+          const block = mermaidCopy.closest(".mermaid-block");
+          const source = block?.getAttribute("data-mermaid-src") ?? "";
+          if (source) {
+            void copyText(source).then((ok) => {
+              mermaidCopy.textContent = ok ? "已复制" : "复制失败";
+              mermaidCopy.classList.toggle("is-done", ok);
+              window.setTimeout(() => {
+                mermaidCopy.textContent = "复制";
+                mermaidCopy.classList.remove("is-done");
+              }, 1400);
+            });
+          }
+          return;
+        }
+
+        const mermaidBlock = target?.closest(".mermaid-block") as HTMLElement | null;
+        if (mermaidBlock && !mermaidBlock.classList.contains("is-failed")) {
+          const svg = mermaidBlock.querySelector("svg");
+          if (svg) {
+            event.preventDefault();
+            useUiStore.getState().setZoomSrc({ kind: "svg", html: svg.outerHTML });
+          }
+          return;
+        }
+
         const image = target?.closest("img") as HTMLImageElement | null;
         if (image?.src) {
           event.preventDefault();
-          useUiStore.getState().setZoomSrc(image.src);
+          useUiStore.getState().setZoomSrc({ kind: "image", src: image.src });
         }
         return;
       }

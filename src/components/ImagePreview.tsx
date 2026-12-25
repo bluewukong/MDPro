@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useUiStore } from "../stores/ui";
+import type { ZoomTarget } from "../stores/ui";
 
 /** 缩放倍数范围：0.25× – 8×（spec SC-003）。 */
 const MIN_SCALE = 0.25;
@@ -18,16 +19,16 @@ interface DragState {
 }
 
 /**
- * 图片预览层（spec User Story 3）。
+ * 预览层（spec User Story 3）：本地图片与 Mermaid 内联 SVG 共用。
  * - 滚轮以光标为中心缩放（FR-011）
  * - 按住拖动平移（FR-012）
  * - 双击复位到适配视口 / Esc 或点击背景关闭（FR-013）
- * - 重开或切换图片时重置缩放与位移（FR-014）
+ * - 重开或切换目标时重置缩放与位移（FR-014）
  */
-export function ImagePreview({ src }: { src: string }) {
+export function ImagePreview({ target }: { target: ZoomTarget }) {
   const close = useUiStore((state) => state.setZoomSrc);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [tx, setTx] = useState(0);
   const [ty, setTy] = useState(0);
@@ -41,10 +42,10 @@ export function ImagePreview({ src }: { src: string }) {
     setTy(0);
   }, []);
 
-  // 切换图片时复位状态，避免沿用上一张的缩放与位移（FR-014）。
+  // 切换目标时复位状态，避免沿用上一个的缩放与位移（FR-014）。
   useEffect(() => {
     reset();
-  }, [src, reset]);
+  }, [target, reset]);
 
   // 打开预览时把焦点移入预览层，关闭卸载时还给打开前的焦点元素。
   useEffect(() => {
@@ -60,17 +61,17 @@ export function ImagePreview({ src }: { src: string }) {
     if (!overlay) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const img = imgRef.current;
-      if (!img) return;
-      const rect = img.getBoundingClientRect();
-      // 图片当前中心（已含 translate/scale 变换）。
+      const content = contentRef.current;
+      if (!content) return;
+      const rect = content.getBoundingClientRect();
+      // 内容当前中心（已含 translate/scale 变换）。
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      // 光标相对图片中心的屏幕偏移。
+      // 光标相对内容中心的屏幕偏移。
       const dx = event.clientX - cx;
       const dy = event.clientY - cy;
       setScale((prev) => {
-        // 光标下的图片局部坐标：以中心为原点、scale=1 为基准。
+        // 光标下的内容局部坐标：以中心为原点、scale=1 为基准。
         const lx = dx / prev;
         const ly = dy / prev;
         const factor = event.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR;
@@ -88,7 +89,7 @@ export function ImagePreview({ src }: { src: string }) {
     return () => overlay.removeEventListener("wheel", onWheel);
   }, []);
 
-  const onPointerDown = (event: React.PointerEvent<HTMLImageElement>) => {
+  const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
@@ -99,7 +100,7 @@ export function ImagePreview({ src }: { src: string }) {
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const onPointerMove = (event: React.PointerEvent<HTMLImageElement>) => {
+  const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
     const dx = event.clientX - drag.startX;
@@ -114,7 +115,7 @@ export function ImagePreview({ src }: { src: string }) {
     }
   };
 
-  const endDrag = (event: React.PointerEvent<HTMLImageElement>) => {
+  const endDrag = (event: React.PointerEvent<HTMLElement>) => {
     dragRef.current = null;
     setDragging(false);
     try {
@@ -124,12 +125,12 @@ export function ImagePreview({ src }: { src: string }) {
     }
   };
 
-  const onImageClick = (event: React.MouseEvent<HTMLImageElement>) => {
-    // 单击图片不关闭（留给双击复位）；仅点击背景关闭（FR-013）。
+  const onContentClick = (event: React.MouseEvent<HTMLElement>) => {
+    // 单击内容不关闭（留给双击复位）；仅点击背景关闭（FR-013）。
     event.stopPropagation();
   };
 
-  const onImageDoubleClick = (event: React.MouseEvent<HTMLImageElement>) => {
+  const onContentDoubleClick = (event: React.MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     reset();
   };
@@ -146,13 +147,11 @@ export function ImagePreview({ src }: { src: string }) {
       tabIndex={-1}
       onClick={() => close(null)}
     >
-      <img
-        ref={imgRef}
-        src={src}
-        alt=""
-        draggable={false}
-        onClick={onImageClick}
-        onDoubleClick={onImageDoubleClick}
+      <div
+        ref={contentRef}
+        className="zoom-content"
+        onClick={onContentClick}
+        onDoubleClick={onContentDoubleClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -161,7 +160,16 @@ export function ImagePreview({ src }: { src: string }) {
           transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
           cursor,
         }}
-      />
+      >
+        {target.kind === "image" ? (
+          <img src={target.src} alt="" draggable={false} />
+        ) : (
+          <div
+            className="zoom-svg"
+            dangerouslySetInnerHTML={{ __html: target.html }}
+          />
+        )}
+      </div>
     </div>
   );
 }

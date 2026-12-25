@@ -37,6 +37,16 @@
   --tok-tag: #c2255c;
   --tok-punct: #6b7280;
   --tok-comment: #8a919c;
+  --callout-note: #0969da;
+  --callout-note-bg: #f1f8ff;
+  --callout-tip: #1a7f37;
+  --callout-tip-bg: #ecfdf0;
+  --callout-important: #8250df;
+  --callout-important-bg: #f5f0ff;
+  --callout-warning: #9a6700;
+  --callout-warning-bg: #fff8c5;
+  --callout-caution: #cf222e;
+  --callout-caution-bg: #ffebe9;
 }
 
 :root[data-theme="dark"] {
@@ -71,6 +81,16 @@
   --tok-tag: #f7768e;
   --tok-punct: #a2a9b2;
   --tok-comment: #6b7280;
+  --callout-note: #388bfd;
+  --callout-note-bg: rgba(56, 139, 253, 0.12);
+  --callout-tip: #3fb950;
+  --callout-tip-bg: rgba(63, 185, 80, 0.12);
+  --callout-important: #a371f7;
+  --callout-important-bg: rgba(163, 113, 247, 0.12);
+  --callout-warning: #d29922;
+  --callout-warning-bg: rgba(210, 153, 34, 0.12);
+  --callout-caution: #f85149;
+  --callout-caution-bg: rgba(248, 81, 73, 0.12);
 }
 
 :root[data-theme="sepia"] {
@@ -105,6 +125,16 @@
   --tok-tag: #9c3b3b;
   --tok-punct: #6f6353;
   --tok-comment: #97836a;
+  --callout-note: #2c5f8d;
+  --callout-note-bg: #e8eff5;
+  --callout-tip: #4a7a3a;
+  --callout-tip-bg: #e8efe0;
+  --callout-important: #7a5a9e;
+  --callout-important-bg: #efeaf3;
+  --callout-warning: #9a6b2c;
+  --callout-warning-bg: #f3ead0;
+  --callout-caution: #a83b32;
+  --callout-caution-bg: #f3e0dc;
 }
 
 * {
@@ -977,6 +1007,73 @@ body {
   margin-bottom: 0;
 }
 
+/* GitHub 风格 callout（> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]） */
+.markdown-body .callout {
+  margin: 0 0 1em;
+  padding: 0.25em 1em;
+  border-left: 3px solid var(--callout-note);
+  background: var(--callout-note-bg);
+  border-radius: 0 6px 6px 0;
+}
+
+.markdown-body .callout > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .callout__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 600;
+  margin: 0.4em 0;
+  color: var(--callout-note);
+}
+
+.markdown-body .callout__title::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.markdown-body .callout--note {
+  border-left-color: var(--callout-note);
+  background: var(--callout-note-bg);
+}
+.markdown-body .callout--note .callout__title {
+  color: var(--callout-note);
+}
+.markdown-body .callout--tip {
+  border-left-color: var(--callout-tip);
+  background: var(--callout-tip-bg);
+}
+.markdown-body .callout--tip .callout__title {
+  color: var(--callout-tip);
+}
+.markdown-body .callout--important {
+  border-left-color: var(--callout-important);
+  background: var(--callout-important-bg);
+}
+.markdown-body .callout--important .callout__title {
+  color: var(--callout-important);
+}
+.markdown-body .callout--warning {
+  border-left-color: var(--callout-warning);
+  background: var(--callout-warning-bg);
+}
+.markdown-body .callout--warning .callout__title {
+  color: var(--callout-warning);
+}
+.markdown-body .callout--caution {
+  border-left-color: var(--callout-caution);
+  background: var(--callout-caution-bg);
+}
+.markdown-body .callout--caution .callout__title {
+  color: var(--callout-caution);
+}
+
 .markdown-body code {
   font-family: var(--font-mono);
   font-size: 0.875em;
@@ -1254,6 +1351,7 @@ body {
 /* ---------- Mermaid 图表 ---------- */
 
 .mermaid-block {
+  position: relative;
   margin: 0 0 1.2em;
   padding: 18px 16px;
   background: var(--bg-toolbar);
@@ -1267,6 +1365,42 @@ body {
 .mermaid-block svg {
   max-width: 100%;
   height: auto;
+}
+
+/* Mermaid 浮动工具栏：放大 / 复制源码，悬停图表时显示。 */
+.mermaid-toolbar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.mermaid-block:hover .mermaid-toolbar {
+  opacity: 1;
+}
+
+.mermaid-toolbar button {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-toolbar);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.mermaid-toolbar button:hover {
+  color: var(--text);
+}
+
+.mermaid-copy.is-done {
+  color: var(--accent);
 }
 
 .mermaid-block.is-loading {
@@ -1302,6 +1436,7 @@ body {
 /* ---------- 数学公式（KaTeX） ---------- */
 
 .math-block {
+  position: relative;
   margin: 1em 0;
   text-align: center;
   overflow-x: auto;
@@ -1320,6 +1455,38 @@ body {
   white-space: pre-wrap;
   color: var(--danger);
   font-family: var(--font-mono);
+}
+
+/* 块级公式“复制 LaTeX 源码”按钮：默认隐藏，悬停公式块时显示。 */
+.math-block .math-copy {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 1;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-toolbar);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.math-block:hover .math-copy,
+.math-block .math-copy:focus-visible {
+  opacity: 1;
+}
+
+.math-block .math-copy:hover {
+  color: var(--text);
+}
+
+.math-block .math-copy.is-done {
+  color: var(--accent);
 }
 
 /* ---------- front matter 信息卡 ---------- */
@@ -1404,16 +1571,39 @@ body {
   cursor: zoom-out;
 }
 
-.zoom-overlay img {
+/* 预览层内容容器：图片与 Mermaid SVG 共用，缩放/拖动变换作用于此。 */
+.zoom-content {
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-content img {
   max-width: 100%;
   max-height: 100%;
   border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  transform-origin: center center;
-  will-change: transform;
-  user-select: none;
   -webkit-user-drag: none;
-  touch-action: none;
+}
+
+.zoom-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.zoom-svg svg {
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  filter: drop-shadow(0 20px 60px rgba(0, 0, 0, 0.5));
 }
 
 .focus-hint {
@@ -1619,6 +1809,16 @@ body {
     --border: #dddddd !important;
     --border-strong: #cccccc !important;
     --accent: #2f6feb !important;
+    --callout-note: #0969da !important;
+    --callout-note-bg: #f1f8ff !important;
+    --callout-tip: #1a7f37 !important;
+    --callout-tip-bg: #ecfdf0 !important;
+    --callout-important: #8250df !important;
+    --callout-important-bg: #f5f0ff !important;
+    --callout-warning: #9a6700 !important;
+    --callout-warning-bg: #fff8c5 !important;
+    --callout-caution: #cf222e !important;
+    --callout-caution-bg: #ffebe9 !important;
     --content-width: none !important;
     --font-size: 12pt !important;
     --line-height: 1.6 !important;
