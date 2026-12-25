@@ -1,6 +1,6 @@
 # MDPro · Markdown 阅读器 PRD
 
-> **Just Read Markdown.** — The Best Markdown Reader for Developers · Built for the AI Coding Era.
+> **Markdown, Beautifully Read.**
 
 面向开发者的只读 Markdown 阅读器，为 AI 编程时代而生。
 
@@ -528,7 +528,7 @@ Markdown 已是技术文档与个人笔记的默认格式；进入 AI 编程时�
 
 | 编号 | 问题 | 影响 | 当前处理 |
 | --- | --- | --- | --- |
-| Q1 | 产品正式名称、图标与发布主体 | 安装包、文件关联、关于页 | 暂用 MDPro [TBD] |
+| Q1 | 产品正式名称、图标与发布主体 | 安装包、文件关联、关于页 | ✅ 已确认：名称 **MDPro**；图标沿用现有 `app-icon.svg`（蓝色渐变 + 白色 M）；发布主体 **MDPro**；仓库网址 **https://github.com/bluewukong/MDPro**（README、应用内关于、检查更新均已指向，安装包元数据不额外写入） |
 | Q2 | 数学公式与 Mermaid 图表是否进入 P0 | 渲染能力与依赖体积 | 已确认进入 P0：KaTeX 渲染公式（支持 `\tag` 编号与复制源码），Mermaid 渲染图表（支持放大与复制源码）；见 FR-02 / 7.3 |
 | Q3 | 是否需要文件夹浏览与多标签 | 信息架构、导航与状态模型 | 暂定 P1 |
 | Q4 | 是否允许用户在设置中开启原始 HTML 渲染 | 安全默认值与兼容性 | 默认关闭 |

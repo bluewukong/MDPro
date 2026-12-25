@@ -1,8 +1,6 @@
 # MDPro
 
-> **Just Read Markdown.**
->
-> The Best Markdown Reader for Developers · Built for the AI Coding Era.
+> **Markdown, Beautifully Read.**
 
 面向开发者的只读 Markdown 阅读器，为 AI 编程时代而生。不做编辑、不建库、不联网，双击 `.md` 即读，关掉即走。同一个窗口也能打开常伴文档左右的 JSON、YAML、XML、TOML、INI 文件。
 

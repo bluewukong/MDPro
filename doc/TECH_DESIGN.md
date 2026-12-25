@@ -1,6 +1,6 @@
 # MDPro 技术方案
 
-> **Just Read Markdown.** — The Best Markdown Reader for Developers · Built for the AI Coding Era.
+> **Markdown, Beautifully Read.**
 
 面向开发者的只读 Markdown 阅读器技术设计文档。
 

@@ -1,8 +1,6 @@
 # MDPro
 
-> **Just Read Markdown.**
->
-> The Best Markdown Reader for Developers · Built for the AI Coding Era.
+> **Markdown, Beautifully Read.**
 
 A read-only Markdown reader made for developers in the AI coding era. No editing, no library, no network — double-click a `.md` file, read it, close it. The same window also opens the JSON, YAML, XML, TOML, and INI files that usually sit next to your docs.
 

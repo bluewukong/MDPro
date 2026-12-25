@@ -12,7 +12,7 @@ export function StartPage() {
         M
       </div>
       <h1 className="state-page__title">MDPro</h1>
-      <p className="state-page__subtitle">Just Read Markdown.</p>
+      <p className="state-page__subtitle">Markdown, Beautifully Read.</p>
 
       <button
         type="button"

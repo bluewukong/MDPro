@@ -2,7 +2,7 @@
   "name": "mdpro",
   "private": true,
   "version": "0.2.0",
-  "description": "The Best Markdown Reader for Developers — 面向开发者的只读 Markdown 阅读器",
+  "description": "Markdown, Beautifully Read. — 面向开发者的只读 Markdown 阅读器",
   "license": "MIT",
   "author": "MDPro contributors",
   "type": "module",
